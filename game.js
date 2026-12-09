@@ -586,6 +586,26 @@
         npcs: {}
       };
       const srcNpcs = mem.npcs && typeof mem.npcs === "object" ? mem.npcs : {};
+      // Merge SRS tu server: uu tien stage cao hon; cung stage thi on som hon
+      if (mem.srs && typeof mem.srs === "object") {
+        const local = srsLoad();
+        let changed = false;
+        Object.keys(mem.srs).forEach((zh) => {
+          const sv = mem.srs[zh];
+          if (!sv || typeof sv !== "object" || zh.length > 20) return;
+          const sNew = {
+            s: Math.min(5, Math.max(0, Number(sv.s) || 0)),
+            due: Number(sv.due) || 0,
+            tries: Math.min(9, Math.max(0, Number(sv.tries) || 0))
+          };
+          const lv = local[zh];
+          if (!lv || sNew.s > (lv.s || 0) || (sNew.s === (lv.s || 0) && sNew.due < (lv.due || Infinity))) {
+            local[zh] = sNew;
+            changed = true;
+          }
+        });
+        if (changed) srsSave();
+      }
       allNpcs().forEach((n) => {
         const saved = srcNpcs[n.id];
         if (saved && Array.isArray(saved.history)) {
@@ -632,6 +652,7 @@
       });
       npcMemory.npcs = outNpcs;
       npcMemory.profile.updatedAt = Date.now();
+      npcMemory.srs = srsLoad();
       try { localStorage.setItem(npcMemKey(), JSON.stringify(npcMemory)); } catch (e) {}
       const token = localStorage.getItem(SESSION_KEY);
       if (!token) return;
@@ -873,6 +894,7 @@ ${styleRule}`;
     }
     function srsSave() {
       try { localStorage.setItem(srsKey(), JSON.stringify(srsData || {})); } catch (e) {}
+      renderSrsStats();
     }
     function srsWords() {
       if (srsVocab) return srsVocab;
@@ -926,6 +948,22 @@ ${styleRule}`;
       });
       pendingSrs = [];
       if (changed) srsSave();
+    }
+    function srsStatsText() {
+      const data = srsLoad();
+      const words = Object.keys(data);
+      if (!words.length) return "chưa học từ nào — trò chuyện với NPC để học từ mới";
+      const now = Date.now();
+      const due = words.filter((zh) => data[zh].due <= now);
+      const next = words.filter((zh) => data[zh].due > now).sort((a, b) => data[a].due - data[b].due)[0];
+      const mastered = words.filter((zh) => (data[zh].s || 0) >= 5).length;
+      let t = `đã gặp ${words.length} từ · thuộc ${mastered} · đến hạn ôn ${due.length}`;
+      if (next) t += `<br>từ tiếp: ${next} (${new Date(data[next].due).toLocaleDateString("vi-VN")})`;
+      return t;
+    }
+    function renderSrsStats() {
+      const el = document.getElementById("srsStats");
+      if (el) el.innerHTML = srsStatsText();
     }
     function logTrainPair(npc, q, a) {
       const token = localStorage.getItem(SESSION_KEY);
@@ -1135,6 +1173,7 @@ ${styleRule}`;
     document.getElementById("btnSet").addEventListener("click", () => {
       document.getElementById("menu").hidden = false;
       document.getElementById("showVi").checked = settings.showVi;
+      renderSrsStats();
     });
     document.getElementById("closeSet").addEventListener("click", () => { document.getElementById("menu").hidden = true; });
     document.getElementById("saveSet").addEventListener("click", saveSettings);
