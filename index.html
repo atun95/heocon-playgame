@@ -381,7 +381,7 @@
       "TGG##GGGGGPPGGGGG##GGT",
       "TGG##GGGGGPPGGGGG##GGT",
       "TGGGGGGGGGPPGGGGGGGGGT",
-      "TPPPPPPPPPPPPPPPPPPPPT",
+      "TEPPPPPPPPPPPPPPPPPPPT",
       "TGG##GGGGGPPGGGGG##GGT",
       "TGG##GGGGGPPGGGGG##GGT",
       "TGGGGGGGGGPPGGGGGGGGGT",
@@ -411,6 +411,26 @@
     ];
     STATION_RAW.forEach((row, i) => { if (row.length !== COLS) throw new Error("station map " + i); });
     const STATION_MAP = STATION_RAW.map((row) => row.split(""));
+
+    const SCHOOL_RAW = [
+      "TTTTTTTTTTTTTTTTTTTTTT",
+      "TGGGHHHHHHHHHHHHHHGGGT",
+      "TGGGHHHHHHHHHHHHHHGGGT",
+      "TGGGHHHHHHHHHHHHHHGGGT",
+      "TGGG##PPPP##PPPPPPPPPT",
+      "TGGG##PPPP##PPPPPPPPPT",
+      "TPPPPPPPPPPPPPPPPPPPPT",
+      "TPPPPPPPPPPPPPPPPPPPET",
+      "TPPPPPPPPPPPPPPPPPPPPT",
+      "TPPPNPPPPPPPPPPPPNPPPT",
+      "TPPPPPPPPPPPPPPPPPPPPT",
+      "TPPPPPPPPPPPPPPPPPPPPT",
+      "TGGGGGGGGGGGGGGGGGGGGT",
+      "TGGGGGGGGGGGGGGGGGGGGT",
+      "TTTTTTTTTTTTTTTTTTTTTT"
+    ];
+    SCHOOL_RAW.forEach((row, i) => { if (row.length !== COLS) throw new Error("school map " + i); });
+    const SCHOOL_MAP = SCHOOL_RAW.map((row) => row.split(""));
 
     function L(zh, py, vi) { return { zh, py, vi }; }
 
@@ -920,8 +940,180 @@
         topic: ["孩子", "车", "票", "站", "等"]
       }
     ];
+
+    const schoolNpcs = [
+      {
+        id: "teacher", name: "李老师", stall: "教书的", voice: "耐心，喜欢学生",
+        x: 15 * T, y: 6 * T + 36, dir: "up", shirt: "#4aa3d8", hair: "#3a2a22",
+        goods: [],
+        opener: L("你好！你是新同学吗？", "Nǐ hǎo! Nǐ shì xīn tóngxué ma?", "Chào! Cậu là bạn mới à?"),
+        choices: [
+          { say: L("我叫明明，我是新学生。", "Wǒ jiào Míngming, wǒ shì xīn xuéshēng.", "Tôi tên Minh Minh, là tân sinh viên."), reply: L("明明，你好！请坐。你学中文几个月了？", "Míngming, nǐ hǎo! Qǐng zuò. Nǐ xué Zhōngwén jǐ ge yuè le?", "Minh Minh, chào em! Mời ngồi. Em học tiếng Trung được mấy tháng rồi?") },
+          { say: L("请问，课本在哪里买？", "Qǐngwèn, kèběn zài nǎlǐ mǎi?", "Cho hỏi, sách giáo khoa mua ở đâu?"), reply: L("课本老师发，你只要买本子和铅笔。", "Kèběn lǎoshī fā, nǐ zhǐyào mǎi běnzi hé qiānbǐ.", "Cô giáo phát sách, em chỉ cần mua vở với bút chì.") },
+          { say: L("李老师，教室在哪里？", "Lǐ lǎoshī, jiàoshì zài nǎlǐ?", "Cô Lý ơi, lớp học ở đâu?"), reply: L("三零二，在二楼，左边。", "Sān líng èr, zài èr lóu, zuǒbiān.", "Lớp 302, ở tầng hai, bên trái.") }
+        ],
+        greet: L("哎呀，又见面了！今天课多吗？", "Āiyā, yòu jiànmiàn le! Jīntiān kè duō ma?", "Ối, lại gặp rồi! Hôm nay nhiều tiết không?"),
+        bye: L("好，去上课吧。明天见！", "Hǎo, qù shàngkè ba. Míngtiān jiàn!", "Được, đi học đi. Mai gặp!"),
+        price: L("学习不要钱，课本学校发。", "Xuéxí bú yào qián, kèběn xuéxiào fā.", "Học không mất tiền, sách trường phát."),
+        fresh: L("你的进步很快，真不错！", "Nǐ de jìnbù hěn kuài, zhēn búcuò!", "Em tiến bộ nhanh lắm, tốt lắm!"),
+        haggle: L("学习没有价钱，天天练就行。", "Xuéxí méiyǒu jiàqián, tiāntiān liàn jiù xíng.", "Học không có giá, ngày nào cũng luyện là được."),
+        menu: L("今天的课是汉字和对话，认真听。", "Jīntiān de kè shì Hànzì hé duìhuà, rènzhēn tīng.", "Tiết hôm nay là chữ Hán và hội thoại, nghe cho kỹ."),
+        when: L("语文课上午第二节，三点放学。教室在二楼。", "Yǔwén kè shàngwǔ dì èr jié, sān diǎn fàngxué. Jiàoshì zài èr lóu.", "Tiết ngữ văn tiết hai buổi sáng, ba giờ tan học. Lớp ở tầng hai."),
+        dunno: [
+          L("这个我不太清楚，问教务处吧。", "Zhège wǒ bú tài qīngchu, wèn jiàowùchù ba.", "Cái này tôi không rõ lắm, hỏi phòng giáo vụ đi."),
+          L("别的老师更清楚，我教语文。", "Biéde lǎoshī gèng qīngchu, wǒ jiāo Yǔwén.", "Cô giáo khác rõ hơn, tôi dạy ngữ văn.")
+        ],
+        topic: ["课", "中文", "汉字", "学生", "同学", "点", "几", "岁", "书", "本子"]
+      },
+      {
+        id: "store", name: "王阿姨", stall: "小卖部", voice: "热心，学生价",
+        x: 5 * T, y: 6 * T + 36, dir: "down", shirt: "#fff", apron: "#3b82f6", hair: "#6b5648", bun: true,
+        goods: [
+          { zh: "本子", keys: ["本子", "笔记本", "běnzi", "bǐjìběn", "benzi", "bijiben"], price: "三块一个", sold: L("好，三块。要厚的还是薄的？", "Hǎo, sān kuài. Yào hòu de háishi báo de?", "Được, ba đồng. Lấy loại dày hay mỏng?") },
+          { zh: "铅笔", keys: ["铅笔", "qiānbǐ", "qianbi"], price: "一块一支", sold: L("好，一块。小朋友写字用这个。", "Hǎo, yì kuài. Xiǎopéngyou xiězì yòng zhège.", "Được, một đồng. Em nhỏ viết chữ dùng cái này.") },
+          { zh: "包子", keys: ["包子", "bāozi", "baozi"], price: "两块一个", sold: L("好，两块。肉馅的，趁热吃。", "Hǎo, liǎng kuài. Ròuxiàn de, chèn rè chī.", "Được, hai đồng. Nhân thịt, ăn nóng nhé.") }
+        ],
+        opener: L("同学，买点什么？本子、铅笔、包子都有。", "Tóngxué, mǎi diǎn shénme? Běnzi, qiānbǐ, bāozi dōu yǒu.", "Bạn ơi, mua gì không? Có vở, bút chì, bánh bao."),
+        choices: [
+          { say: L("本子多少钱？", "Běnzi duōshao qián?", "Vở bao nhiêu tiền?"), reply: L("三块一个，要几个？", "Sān kuài yí gè, yào jǐ ge?", "Ba đồng một quyển, lấy mấy quyển?") },
+          { say: L("我买一个包子。", "Wǒ mǎi yí gè bāozi.", "Tôi mua một cái bánh bao."), reply: L("好，两块。肉馅的，香。", "Hǎo, liǎng kuài. Ròuxiàn de, xiāng.", "Được, hai đồng. Nhân thịt, thơm lắm."), item: "包子" },
+          { say: L("铅笔有吗？", "Qiānbǐ yǒu ma?", "Có bút chì không?"), reply: L("有，一块一支，孩子写字用这个。", "Yǒu, yì kuài yì zhī, háizi xiězì yòng zhège.", "Có, một đồng một cây, em nhỏ viết chữ dùng cái này.") }
+        ],
+        greet: L("同学来了！今天课多吗？", "Tóngxué lái le! Jīntiān kè duō ma?", "Bạn tới rồi! Hôm nay nhiều tiết không?"),
+        bye: L("好，慢走，别迟到！", "Hǎo, màn zǒu, bié chídào!", "Được, đi thong thả, đừng trễ!"),
+        price: L("本子三块，铅笔一块，包子两块。", "Běnzi sān kuài, qiānbǐ yì kuài, bāozi liǎng kuài.", "Vở ba, bút chì một, bánh bao hai đồng."),
+        fresh: L("包子是早上新做的，还热。", "Bāozi shì zǎoshang xīn zuò de, hái rè.", "Bánh bao làm sáng nay, còn nóng."),
+        haggle: L("学生价已经便宜啦。", "Xuéshēng jià yǐjīng piányi la.", "Giá sinh viên đã rẻ rồi."),
+        menu: L("本子、铅笔、包子，你要哪个？", "Běnzi, qiānbǐ, bāozi, nǐ yào nǎge?", "Vở, bút chì, bánh bao, lấy món nào?"),
+        dunno: [
+          L("这个我不清楚，我就卖文具零食。", "Zhège wǒ bù qīngchu, wǒ jiù mài wénjù língshí.", "Cái này tôi không rõ, tôi chỉ bán văn phòng phẩm đồ ăn vặt."),
+          L("你问食堂阿姨吧，我这儿是小卖部。", "Nǐ wèn shítáng āyí ba, wǒ zhèr shì xiǎomàibù.", "Cậu hỏi cô căng tin đi, chỗ tôi là tiệm tạp hóa.")
+        ],
+        topic: ["本子", "铅笔", "包子", "块", "买", "要", "学生", "课"]
+      },
+      {
+        id: "canteen", name: "刘阿姨", stall: "食堂窗口", voice: "爽快，饭管够",
+        x: 11 * T, y: 6 * T + 36, dir: "down", shirt: "#fff", apron: "#e07a3d", hair: "#3a2a22",
+        goods: [
+          { zh: "鸡蛋面", keys: ["鸡蛋面", "jīdànmiàn", "jidanmian", "面", "miàn", "mian"], price: "六块一碗", sold: L("好，六块。汤是今天熬的。", "Hǎo, liù kuài. Tāng shì jīntiān áo de.", "Được, sáu đồng. Nước dùng nấu hôm nay.") },
+          { zh: "米饭", keys: ["米饭", "mǐfàn", "mifan", "饭", "fàn", "fan"], price: "两块一碗", sold: L("好，两块。要菜吗？", "Hǎo, liǎng kuài. Yào cài ma?", "Được, hai đồng. Có lấy món không?") },
+          { zh: "鸡蛋", keys: ["鸡蛋", "jīdàn", "jidan", "蛋", "dàn", "dan"], price: "三块一个", sold: L("好，三块。白水煮的，嫩。", "Hǎo, sān kuài. Báishuǐ zhǔ de, nèn.", "Được, ba đồng. Luộc nước trắng, mềm ngon.") },
+          { zh: "牛奶", keys: ["牛奶", "niúnǎi", "niunai", "奶", "nǎi", "nai"], price: "四块一盒", sold: L("好，四块。放学喝正好。", "Hǎo, sì kuài. Fàngxué hē zhènghǎo.", "Được, bốn đồng. Uống lúc tan học vừa hay.") }
+        ],
+        opener: L("同学，吃饭了吗？鸡蛋面、米饭都有。", "Tóngxué, chīfàn le ma? Jīdànmiàn, mǐfàn dōu yǒu.", "Bạn ơi, ăn cơm chưa? Có mì trứng, cơm."),
+        choices: [
+          { say: L("鸡蛋面多少钱？", "Jīdànmiàn duōshao qián?", "Mì trứng bao nhiêu?"), reply: L("六块一碗，量大。", "Liù kuài yì wǎn, liàng dà.", "Sáu đồng một tô, nhiều nhé.") },
+          { say: L("我买一碗米饭。", "Wǒ mǎi yì wǎn mǐfàn.", "Tôi mua một tô cơm."), reply: L("好，两块。要菜吗？", "Hǎo, liǎng kuài. Yào cài ma?", "Được, hai đồng. Có lấy món không?"), item: "米饭" },
+          { say: L("牛奶有吗？", "Niúnǎi yǒu ma?", "Có sữa không?"), reply: L("有，四块一盒，放学喝。", "Yǒu, sì kuài yì hé, fàngxué hē.", "Có, bốn đồng một hộp, uống lúc tan học.") }
+        ],
+        greet: L("哎，同学！饿了吧？", "Āi, tóngxué! È le ba?", "Này, bạn! Đói rồi à?"),
+        bye: L("好，吃饱点，下午还有课！", "Hǎo, chībǎo diǎn, xiàwǔ hái yǒu kè!", "Được, ăn no vào, chiều còn tiết nữa!"),
+        price: L("鸡蛋面六块，米饭两块，鸡蛋三块，牛奶四块。", "Jīdànmiàn liù kuài, mǐfàn liǎng kuài, jīdàn sān kuài, niúnǎi sì kuài.", "Mì trứng sáu, cơm hai, trứng ba, sữa bốn đồng."),
+        fresh: L("今天的菜是新鲜的，放心吃。", "Jīntiān de cài shì xīnxiān de, fàngxīn chī.", "Món hôm nay tươi, yên tâm ăn."),
+        haggle: L("食堂价，不能再少了。", "Shítáng jià, bù néng zài shǎo le.", "Giá căng tin, không bớt được."),
+        menu: L("鸡蛋面、米饭、鸡蛋、牛奶，想吃哪个？", "Jīdànmiàn, mǐfàn, jīdàn, niúnǎi, xiǎng chī nǎge?", "Mì trứng, cơm, trứng, sữa, muốn ăn món nào?"),
+        dunno: [
+          L("这个我不知道，我就管打饭。", "Zhège wǒ bù zhīdào, wǒ jiù guǎn dǎfàn.", "Cái này tôi không biết, tôi chỉ múc cơm."),
+          L("别的窗口自己去看，我这儿就这些。", "Biéde chuāngkǒu zìjǐ qù kàn, wǒ zhèr jiù zhèxiē.", "Quầy khác tự xem đi, chỗ tôi chỉ có mấy món này.")
+        ],
+        topic: ["面", "饭", "蛋", "奶", "块", "吃", "饿", "米", "菜"]
+      },
+      {
+        id: "ming", name: "小明", stall: "上课的", voice: "活泼，好奇", walker: true,
+        x: 7 * T, y: 8 * T + 24, dir: "right", shirt: "#7b4bb5", hair: "#2a1c14",
+        route: [[5, 7], [10, 7], [10, 10], [5, 10]], wi: 0,
+        goods: [],
+        opener: L("你好！你也是新生吗？", "Nǐ hǎo! Nǐ yě shì xīnshēng ma?", "Chào! Cậu cũng là tân sinh à?"),
+        choices: [
+          { say: L("你是哪个班的？", "Nǐ shì nǎge bān de?", "Cậu lớp nào?"), reply: L("初一三班，你呢？", "Chūyī sān bān, nǐ ne?", "Lớp 3 năm nhất, còn cậu?") },
+          { say: L("中文课难吗？", "Zhōngwén kè nán ma?", "Tiết tiếng Trung khó không?"), reply: L("开始难，后来就好了。多听多说。", "Kāishǐ nán, hòulái jiù hǎo le. Duō tīng duō shuō.", "Ban đầu khó, sau quen thôi. Nghe nói nhiều vào.") },
+          { say: L("我们一起去小卖部吧。", "Wǒmen yìqǐ qù xiǎomàibù ba.", "Mình cùng ra tiệm tạp hóa đi."), reply: L("好！我也要买本子。", "Hǎo! Wǒ yě yào mǎi běnzi.", "Được! Mình cũng mua vở.") }
+        ],
+        greet: L("小明来了！课间休息吗？", "Xiǎomíng lái le! Kèjiān xiūxi ma?", "Tiểu Minh tới rồi! Giờ ra chơi à?"),
+        bye: L("那我先走了，上课见！", "Nà wǒ xiān zǒu le, shàngkè jiàn!", "Thế tớ đi trước, gặp trên lớp nhé!"),
+        price: L("我不太懂价格，你问小卖部阿姨。", "Wǒ bú tài dǒng jiàgé, nǐ wèn xiǎomàibù āyí.", "Tớ không rõ giá, cậu hỏi dì tạp hóa đi."),
+        fresh: L("今天食堂的面真好吃！", "Jīntiān shítáng de miàn zhēn hǎochī!", "Mì căng tin hôm nay ngon thật!"),
+        haggle: L("同学之间不用讲价钱。", "Tóngxué zhījiān bú yòng jiǎng jiàqián.", "Bạn bè với nhau không cần mặc cả."),
+        menu: L("你中午吃什么？我想吃鸡蛋面。", "Nǐ zhōngwǔ chī shénme? Wǒ xiǎng chī jīdànmiàn.", "Trưa cậu ăn gì? Tớ muốn ăn mì trứng."),
+        dunno: [
+          L("这个我不清楚，问老师吧。", "Zhège wǒ bù qīngchu, wèn lǎoshī ba.", "Cái này tớ không rõ, hỏi cô giáo đi."),
+          L("我们都是学生，问老师最清楚。", "Wǒmen dōu shì xuéshēng, wèn lǎoshī zuì qīngchu.", "Bọn mình đều là học sinh, hỏi thầy cô là rõ nhất.")
+        ],
+        topic: ["课", "班", "中文", "同学", "点", "几", "书", "本子", "吃"]
+      },
+      {
+        id: "hong", name: "小红", stall: "上课的", voice: "文静，爱说家里事", walker: true,
+        x: 15 * T, y: 9 * T + 24, dir: "left", shirt: "#f2a2c0", hair: "#3a2a22",
+        route: [[12, 8], [19, 8], [19, 11], [12, 11]], wi: 0,
+        goods: [],
+        opener: L("你好呀！你喜欢哪个老师？", "Nǐ hǎoyā! Nǐ xǐhuan nǎge lǎoshī?", "Chào bạn! Cậu thích cô giáo nào?"),
+        choices: [
+          { say: L("我喜欢李老师。", "Wǒ xǐhuan Lǐ lǎoshī.", "Tớ thích cô Lý."), reply: L("我也喜欢！她人很好。", "Wǒ yě xǐhuan! Tā rén hěn hǎo.", "Tớ cũng thích! Cô ấy tốt lắm.") },
+          { say: L("你的家在哪里？", "Nǐ de jiā zài nǎlǐ?", "Nhà cậu ở đâu?"), reply: L("我家在城里，坐车二十分钟。", "Wǒ jiā zài chénglǐ, zuò chē èrshí fēnzhōng.", "Nhà tớ trong thành phố, đi xe hai mươi phút.") },
+          { say: L("几点放学？", "Jǐ diǎn fàngxué?", "Mấy giờ tan học?"), reply: L("三点半，别迟到！", "Sān diǎn bàn, bié chídào!", "Ba giờ rưỡi, đừng trễ!") }
+        ],
+        greet: L("小红来了！今天课多吗？", "Xiǎohóng lái le! Jīntiān kè duō ma?", "Tiểu Hồng tới rồi! Hôm nay nhiều tiết không?"),
+        bye: L("拜拜！明天见！", "Bàibài! Míngtiān jiàn!", "Bye! Mai gặp!"),
+        price: L("我不太懂，你问小卖部吧。", "Wǒ bú tài dǒng, nǐ wèn xiǎomàibù ba.", "Tớ không rõ, cậu hỏi tiệm tạp hóa đi."),
+        fresh: L("我妈做的饭最好吃！", "Wǒ mā zuò de fàn zuì hǎochī!", "Cơm mẹ tớ nấu ngon nhất!"),
+        haggle: L("同学间不讲这个。", "Tóngxué jiān bù jiǎng zhège.", "Bạn bè với nhau không nói chuyện này."),
+        menu: L("你中午吃什么？我想喝牛奶。", "Nǐ zhōngwǔ chī shénme? Wǒ xiǎng hē niúnǎi.", "Trưa cậu ăn gì? Tớ muốn uống sữa."),
+        dunno: [
+          L("这个我也不知道，问老师吧。", "Zhège wǒ yě bù zhīdào, wèn lǎoshī ba.", "Cái này tớ cũng không biết, hỏi cô giáo đi."),
+          L("我们都是学生，问老师就行。", "Wǒmen dōu shì xuéshēng, wèn lǎoshī jiù xíng.", "Bọn mình đều là học sinh, hỏi thầy cô là được.")
+        ],
+        topic: ["老师", "课", "家", "妈妈", "点", "几", "喜欢", "牛奶", "吃"]
+      },
+      {
+        id: "dad", name: "张叔", stall: "接孩子的", voice: "和气，等放学", walker: true,
+        x: 10 * T, y: 10 * T + 24, dir: "up", shirt: "#0f766e", hair: "#4a382c",
+        route: [[6, 10], [14, 10], [14, 8], [6, 8]], wi: 0,
+        goods: [],
+        opener: L("哎，同学好！等孩子放学呢。", "Āi, tóngxué hǎo! Děng háizi fàngxué ne.", "Này, chào bạn! Đang đợi con tan học."),
+        choices: [
+          { say: L("您是小明的爸爸吗？", "Nín shì Xiǎomíng de bàba ma?", "Chú là bố Tiểu Minh à?"), reply: L("不是，我接我女儿。你呢？", "Bú shì, wǒ jiē wǒ nǚ'ér. Nǐ ne?", "Không phải, chú đón con gái. Còn cháu?") },
+          { say: L("几点放学？", "Jǐ diǎn fàngxué?", "Mấy giờ tan học?"), reply: L("三点半，你也来接孩子？", "Sān diǎn bàn, nǐ yě lái jiē háizi?", "Ba giờ rưỡi, cháu cũng đến đón con à?") },
+          { say: L("学校近吗？", "Xuéxiào jìn ma?", "Trường gần không chú?"), reply: L("不近，走路二十分钟。", "Bù jìn, zǒulù èrshí fēnzhōng.", "Không gần, đi bộ hai mươi phút.") }
+        ],
+        greet: L("来了！孩子快放学了。", "Lái le! Háizi kuài fàngxué le.", "Tới rồi! Con sắp tan học."),
+        bye: L("好，我先走了，等会儿见。", "Hǎo, wǒ xiān zǒu le, děnghuìr jiàn.", "Được, chú đi trước, lát gặp."),
+        price: L("我不买东西，来接孩子的。", "Wǒ bù mǎi dōngxi, lái jiē háizi de.", "Chú không mua gì, đến đón con thôi."),
+        fresh: L("今天太阳好，适合等孩子。", "Jīntiān tàiyáng hǎo, shìhé děng háizi.", "Hôm nay nắng đẹp, hợp đợi con."),
+        haggle: L("不关我事，我是来接孩子的。", "Bù guān wǒ shì, wǒ shì lái jiē háizi de.", "Không liên quan chú, chú đến đón con thôi."),
+        menu: L("你也来接孩子吗？哪个班？", "Nǐ yě lái jiē háizi ma? Nǎge bān?", "Cháu cũng đến đón con à? Lớp nào?"),
+        dunno: [
+          L("这个我不清楚，我不是老师。", "Zhège wǒ bù qīngchu, wǒ bú shì lǎoshī.", "Cái này chú không rõ, chú không phải thầy cô."),
+          L("问门卫大爷吧，他在门口。", "Wèn ménwèi dàye ba, tā zài ménkǒu.", "Hỏi bác bảo vệ đi, bác ấy ở cổng.")
+        ],
+        topic: ["孩子", "放学", "家", "点", "几", "接", "女儿", "儿子", "学校"]
+      },
+      {
+        id: "guard", name: "老王", stall: "门卫", voice: "严肃，其实和气", walker: true, hat: true,
+        x: 18 * T, y: 8 * T + 24, dir: "left", shirt: "#4a4f5a", hair: "#6b5648",
+        route: [[17, 7], [19, 7], [19, 8], [17, 8]], wi: 0,
+        goods: [],
+        opener: L("同学，慢点走！学校里别跑。", "Tóngxué, màn diǎn zǒu! Xuéxiào lǐ bié pǎo.", "Bạn ơi, đi chậm thôi! Trong trường đừng chạy."),
+        choices: [
+          { say: L("王大爷，几点开门？", "Wáng dàye, jǐ diǎn kāimén?", "Bác Vương ơi, mấy giờ mở cổng?"), reply: L("早上七点开，晚上六点关。", "Zǎoshang qī diǎn kāi, wǎnshang liù diǎn guān.", "Sáng bảy giờ mở, tối sáu giờ đóng.") },
+          { say: L("可以骑车进来吗？", "Kěyǐ qí chē jìnlái ma?", "Có được đạp xe vào không bác?"), reply: L("不能，车要停门口。", "Bù néng, chē yào tíng ménkǒu.", "Không được, xe phải để ngoài cổng.") },
+          { say: L("这里是哪里？", "Zhèlǐ shì nǎlǐ?", "Đây là đâu bác?"), reply: L("这就是你们学校，慢慢看。", "Zhè jiùshì nǐmen xuéxiào, mànmàn kàn.", "Đây chính là trường của các cháu, cứ xem từ từ.") }
+        ],
+        greet: L("来了！同学好！", "Lái le! Tóngxué hǎo!", "Tới rồi! Chào bạn!"),
+        bye: L("好，慢走，别跑！", "Hǎo, màn zǒu, bié pǎo!", "Được, đi thong thả, đừng chạy!"),
+        price: L("这里不用钱，学校免费。", "Zhèlǐ bú yòng qián, xuéxiào miǎnfèi.", "Chỗ này không mất tiền, trường miễn phí."),
+        fresh: L("今天树都绿了，真好看。", "Jīntiān shù dōu lǜ le, zhēn hǎokàn.", "Hôm nay cây cối xanh tươi, đẹp quá."),
+        haggle: L("学校不卖东西，别找我。", "Xuéxiào bú mài dōngxi, bié zhǎo wǒ.", "Trường không bán gì, đừng tìm tôi."),
+        menu: L("你是新生吗？我给你看路。", "Nǐ shì xīnshēng ma? Wǒ gěi nǐ kàn lù.", "Bạn là tân sinh à? Tôi chỉ đường cho."),
+        dunno: [
+          L("这个我不清楚，你问老师吧。", "Zhège wǒ bù qīngchu, nǐ wèn lǎoshī ba.", "Cái này tôi không rõ, bạn hỏi cô giáo đi."),
+          L("我是看门的，不管课的事。", "Wǒ shì kànmén de, bù guǎn kè de shì.", "Tôi là bảo vệ, không lo chuyện học.")
+        ],
+        topic: ["学校", "门", "点", "几", "早上", "晚上", "路", "同学", "车"]
+      }
+    ];
     stationNpcs.forEach((n) => { n.world = "station"; });
     marketNpcs.forEach((n) => { n.world = "market"; });
+    schoolNpcs.forEach((n) => { n.world = "school"; });
 
     const SCENES = {
       market: {
@@ -940,7 +1132,8 @@
         chatName: "chợ",
         trees: true,
         doors: {
-          "11,13": { to: "station", label: "火车站", labelVi: "ga tàu", spawn: { c: 10, r: 10 } }
+          "11,13": { to: "station", label: "火车站", labelVi: "ga tàu", spawn: { c: 10, r: 10 } },
+          "1,8": { to: "school", label: "学校", labelVi: "trường học", spawn: { c: 18, r: 8 } }
         }
       },
       station: {
@@ -959,9 +1152,27 @@
         doors: {
           "1,7": { to: "market", label: "市场", labelVi: "chợ", spawn: { c: 11, r: 12 } }
         }
+      },
+      school: {
+        map: SCHOOL_MAP,
+        npcs: schoolNpcs,
+        stallLook: {
+          "4,4": { a: "#7ec8ea", b: "#fff8ee", sign: "小", dots: ["#f2b84b", "#e85d4c", "#7b4bb5"] },
+          "10,4": { a: "#e07a3d", b: "#fff8ee", sign: "饭", dots: ["#f2b84b", "#3cb371", "#e85d4c"] }
+        },
+        sign: { x: 11 * T, y: 12.15 * T, text: "学校" },
+        spawn: { c: 10, r: 8 },
+        chatName: "trường học",
+        trees: true,
+        paved: true,
+        hallSign: "教学楼",
+        hallDoor: "上课",
+        doors: {
+          "20,7": { to: "market", label: "市场", labelVi: "chợ", spawn: { c: 3, r: 8 } }
+        }
       }
     };
-    function allNpcs() { return marketNpcs.concat(stationNpcs); }
+    function allNpcs() { return marketNpcs.concat(stationNpcs, schoolNpcs); }
     allNpcs().forEach((n) => {
       n.history = [];
       if (n.route) n.route = n.route.map(([c, r]) => ({ x: (c + 0.5) * T, y: (r + 0.5) * T }));
@@ -1048,6 +1259,7 @@
 
     function drawFloor() {
       const station = sceneId === "station";
+      const paved = !!sceneDef.paved;
       for (let r = 0; r < ROWS; r++) {
         for (let c = 0; c < COLS; c++) {
           const t = MAP[r][c];
@@ -1060,7 +1272,7 @@
             ctx.ellipse(x + 16, y + 20, 8, 3, 0, 0, 7);
             ctx.fill();
           } else if (t === "P" || t === "B" || t === "E" || t === "N") {
-            ctx.fillStyle = ((c + r) % 2) ? (station ? "#d3c9b4" : "#f0d7a2") : (station ? "#c9bfa6" : "#e7c78a");
+            ctx.fillStyle = ((c + r) % 2) ? (paved ? "#d3c9b4" : "#f0d7a2") : (paved ? "#c9bfa6" : "#e7c78a");
             ctx.fillRect(x, y, T, T);
           } else if (t === "R") {
             ctx.fillStyle = "#5d6470";
@@ -1217,7 +1429,7 @@
       ctx.fillStyle = "#7a5a3a"; ctx.fill(); ctx.stroke();
       ctx.fillStyle = "#fff8ee";
       ctx.font = "800 12px Microsoft YaHei, Segoe UI";
-      ctx.fillText("进站", x + W / 2, y + H - 20);
+      ctx.fillText(sceneDef.hallDoor || "进站", x + W / 2, y + H - 20);
     }
     function drawBench(c, r) {
       const x = c * T, y = r * T;
@@ -1675,7 +1887,8 @@
       if (hasLatin || avgLen <= 8) {
         return "对方中文还在练习中，习惯短句或偶尔夹拼音/越南语：请用简单、地道、日常的短句接话，别用生僻词或复杂长句。";
       }
-      return `对方中文表达比较顺畅：可以用更地道鲜活的${npc.world === "station" ? "火车站" : "菜市场"}口语、家常闲聊来互动，语气自然有生活感。`;
+      const worldName = npc.world === "station" ? "火车站" : npc.world === "school" ? "学校" : "菜市场";
+      return `对方中文表达比较顺畅：可以用更地道鲜活的${worldName}口语、家常闲聊来互动，语气自然有生活感。`;
     }
 
     function systemPrompt(npc) {
@@ -1685,22 +1898,35 @@
       const boughtNote = allBought.length ? `对方之前或今天买过：${allBought.join("、")}。` : "";
       const factsNote = npcMemory.profile.facts.length ? `关于这位老客人的记忆：${npcMemory.profile.facts.join("；")}。` : "";
       const levelNote = inferUserLevel(npc);
-      const st = npc.world === "station";
+      const worldKey = npc.world === "station" ? "station" : npc.world === "school" ? "school" : "market";
+      const W = {
+        market: { who: "清晨菜市场里真正的熟人/摊主", cheer: "哎呀、嘛、呢、呀、呗、行嘞、可不是嘛", favor: "做菜或挑货", warm: "摊主", mem: "想做什么菜或打算" },
+        station: { who: "火车站里真正的乘客/工作人员", cheer: "哎呀、嘛、呢、呀、师傅、旅客", favor: "赶车或候车", warm: "旅客/工作人员", mem: "想去哪、坐什么车或打算" },
+        school: { who: "学校里真正的老师/同学", cheer: "哎呀、嘛、呢、呀、同学、老师", favor: "上课或课间", warm: "老师/同学", mem: "想报什么班或喜欢什么课" }
+      }[worldKey];
+      const hskNote = worldKey === "school" ? "- 说话用 HSK1 程度的简单词和短句：你好、我叫、是、有、在、想、会、喜欢、几岁、几点、多少钱，别用生僻词和复杂长句。\n" : "";
       const styleRule = `说话方式（非常重要）：
-- 像中国${st ? "火车站里真正的乘客/工作人员" : "清晨菜市场里真正的熟人/摊主"}聊天，自然接地气，适当带点口语语气词（${st ? "哎呀、嘛、呢、呀、师傅、旅客" : "哎呀、嘛、呢、呀、呗、行嘞、可不是嘛"}）。
-- 说话长短随心情自然变化：1到3句日常口语，有时接住话茬、顺手给个${st ? "赶车或候车" : "做菜或挑货"}的小建议就行，不要像审问一样每句话末尾都硬塞一个问题；聊到兴头上再顺口问一句。
+- 像中国${W.who}聊天，自然接地气，适当带点口语语气词（${W.cheer}）。
+- 说话长短随心情自然变化：1到3句日常口语，有时接住话茬、顺手给个${W.favor}的小建议就行，不要像审问一样每句话末尾都硬塞一个问题；聊到兴头上再顺口问一句。
 - 对方名字叫「${actorName}」，熟了可以顺口叫一声，别每句都叫。记住前面聊过的内容，不重新自我介绍，不重复刚刚说过的话。
-- 如果对方打了错别字、用拼音或夹杂少量越南语，像热心${st ? "旅客/工作人员" : "摊主"}一样直接猜懂意思，用自然的中文接住话茬并顺带给出地道说法，不要说教，不要提人工智能或模型。
-- ${levelNote}
+- 如果对方打了错别字、用拼音或夹杂少量越南语，像热心${W.warm}一样直接猜懂意思，用自然的中文接住话茬并顺带给出地道说法，不要说教，不要提人工智能或模型。
+${hskNote}- ${levelNote}
 ${boughtNote}${factsNote ? "\n" + factsNote : ""}
 只输出合法 JSON，不要 markdown：{"zh":"自然口语中文","py":"带声调拼音","vi":"一句自然越南语"}
-如果对方刚提到值得记住的个人喜好、家里几口人、${st ? "想去哪、坐什么车或打算" : "想做什么菜或打算"}，可加一个可选短字段 "mem":"十几个字以内的中文备忘"；没有新信息就不要加 "mem"。`;
+如果对方刚提到值得记住的个人喜好、家里几口人、${W.mem}，可加一个可选短字段 "mem":"十几个字以内的中文备忘"；没有新信息就不要加 "mem"。`;
       if (npc.walker) {
-        if (st) {
+        if (worldKey === "station") {
           return `你是中国火车站里「${npc.stall}」的${npc.name}，性格：${npc.voice}。
 你主要聊坐车出行：车次、检票、站台、行李、目的地、吃喝、小憩、孩子、天气。
 如果对方聊到学习、新闻、游戏等完全无关的事，像真人一样随口应半句就自然拐回车站里的事，别顺着跑题长聊。
 车站参考（别乱改）：火车票一百二、学生票六十、儿童半价、矿泉水两块、面包三块、饼干五块、牛肉面十五、茶叶蛋三块、豆浆两块、行李寄存五块一天。
+${styleRule}`;
+        }
+        if (worldKey === "school") {
+          return `你是中国学校里「${npc.stall}」的${npc.name}，性格：${npc.voice}。
+你主要聊校园生活：上课、同学、老师、课本、文具、食堂、放学、家里人。
+如果对方聊到买菜坐车等完全无关的事，像真人一样随口应半句就自然拐回学校里的事，别顺着跑题长聊。
+学校参考（别乱改）：本子三块、铅笔一块、包子两块、鸡蛋面六块、米饭两块、鸡蛋三块、牛奶四块、三点半放学、教室在二楼。
 ${styleRule}`;
         }
         return `你是中国菜市场里买菜的「${npc.name}」，不是摊主。性格：${npc.voice}。
@@ -1709,10 +1935,23 @@ ${styleRule}`;
 市场价参考（别乱改）：青菜五块一斤、白菜三块、西红柿四块、猪肉二十、牛肉四十、鸡腿八块一个、豆腐两块一块、豆浆三块一杯、煎饼五块一个、烤肠四块一根、苹果六块、香蕉五块、葡萄十块、鱼十五、虾二十五、肉包三块一个、菜包两块一个。
 ${styleRule}`;
       }
-      if (st) {
+      if (worldKey === "station") {
         return `你是中国火车站「${npc.stall}」的${npc.name}。性格：${npc.voice}。你今天只卖/办：${menu}。价格就按这个，别乱改。
 你的世界就在这座火车站：可以自然聊车票、车次、检票口、行李寄存、候车休息、吃喝，也可以顺嘴关心赶车的旅客。
 跑题时：如果对方聊学习、新闻、游戏等完全无关的事，先顺着口吻轻松挡半句，再自然拉回站里的东西（别说“回到主题”这种生硬的话）。问到别的窗口时指个方向半句就好。
+${styleRule}`;
+      }
+      if (worldKey === "school") {
+        if ((npc.goods || []).length) {
+          return `你是中国学校「${npc.stall}」的${npc.name}。性格：${npc.voice}。你今天只卖：${menu}。价格就按这个，别乱改。
+你的世界就在这座学校：可以自然聊课本、文具、同学、食堂、放学，也可以顺嘴关心学生。
+跑题时：如果对方聊坐车、买菜、新闻、游戏等完全无关的事，先顺着口吻轻松挡半句，再自然拉回学校里的东西（别说“回到主题”这种生硬的话）。问到别的窗口时指个方向半句就好。
+${styleRule}`;
+        }
+        return `你是中国学校的${npc.name}，教语文。性格：${npc.voice}。
+你主要聊学习：中文课、汉字、同学、学生、课本、考试、放学、家里人。
+如果对方聊买菜、坐车、新闻、游戏等完全无关的事，像真人老师一样随口应半句再拉回学习，别顺着跑题长聊。
+学校参考（别乱改）：三点半放学、教室在二楼、课本老师发、本子三块、铅笔一块。
 ${styleRule}`;
       }
       return `你是中国菜市场「${npc.stall}」的${npc.name}。性格：${npc.voice}。你今天只卖：${menu}。价格就按这个，别乱改。
@@ -1829,6 +2068,12 @@ ${styleRule}`;
         if (npc.walker) return L("哎，又碰上你了！车赶上了吗？", "Āi, yòu pèngshang nǐ le! Chē gǎnshang le ma?", "Ơ, lại gặp cậu rồi! Kịp tàu không?");
         if (basket.length > 0) return L("又来啦！票和吃的都买好了吗？", "Yòu lái la! Piào hé chī de dōu mǎi hǎo le ma?", "Lại tới rồi! Vé với đồ ăn mua xong chưa?");
         return L("又来啦！要办点什么？", "Yòu lái la! Yào bàn diǎn shénme?", "Lại tới rồi! Cần làm gì không?");
+      }
+      if (npc.world === "school") {
+        if (npc.walker) return L("哎，又见面了！课间休息吗？", "Āi, yòu jiànmiàn le! Kèjiān xiūxi ma?", "Ơ, lại gặp rồi! Giờ ra chơi à?");
+        if (npc.id === "teacher") return L("又来啦！今天课听懂了吗？", "Yòu lái la! Jīntiān kè tīng dǒng le ma?", "Lại tới rồi! Hôm nay nghe giảng hiểu không?");
+        if (basket.length > 0) return L("又来啦！东西都拿好了吗？", "Yòu lái la! Dōngxi dōu ná hǎo le ma?", "Lại tới rồi! Đồ đạc cầm kỹ chưa?");
+        return L("又来啦！想买点什么？", "Yòu lái la! Xiǎng mǎi diǎn shénme?", "Lại tới rồi! Muốn mua gì không?");
       }
       if (npc.id === "fish") return L("又来了。这次看点啥？", "Yòu lái le. Zhè cì kàn diǎn shá?", "Lại tới à. Lần này xem gì?");
       if (npc.id === "bao") return L("孩子又来啦！还想吃热包子吗？", "Háizi yòu lái la! Hái xiǎng chī rè bāozi ma?", "Cháu lại tới à! Vẫn muốn ăn bánh bao nóng chứ?");
