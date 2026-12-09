@@ -429,7 +429,7 @@ begin
       where (v_id = '' or npc = v_id)
         and at_ms >= v_now - 2592000000
       order by random()
-      limit 5
+      limit 40
     ) t;
     return jsonb_build_object('examples', v_examples);
   end if;

@@ -279,7 +279,7 @@ export default async (req) => {
       const j = Math.floor(Math.random() * (i + 1));
       [rows[i], rows[j]] = [rows[j], rows[i]];
     }
-    return json(200, { examples: rows.slice(0, 5) });
+    return json(200, { examples: rows.slice(0, 40) });
   }
 
   await store.setJSON(mine, {

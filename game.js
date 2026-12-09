@@ -822,7 +822,7 @@ ${styleRule}`;
       try {
         const { ok, data } = await callRoom({ action: "train_examples", token, npc: npc.id });
         const list = ok && data && Array.isArray(data.examples)
-          ? data.examples.filter((e) => e && e.q && e.a).slice(0, 5)
+          ? data.examples.filter((e) => e && e.q && e.a).slice(0, 40)
           : [];
         trainExCache[npc.id] = { at: Date.now(), list };
         return list;
@@ -830,13 +830,43 @@ ${styleRule}`;
         return hit ? hit.list : [];
       }
     }
+    // KNN-style retrieval: chon vi du LIEN QUAN nhat voi cau hoi thay vi ngau nhien.
+    // Khong can train — chi dem do trung ky tu (bigram) va tu khoa.
+    function featBigrams(s) {
+      const t = String(s || "").toLowerCase().replace(/\s+/g, "");
+      const set = new Set();
+      for (let i = 0; i < t.length - 1; i++) set.add(t.slice(i, i + 2));
+      return set;
+    }
+    function featTokens(s) {
+      return new Set(String(s || "").toLowerCase().match(/[\p{L}\p{N}]+/gu) || []);
+    }
+    function scoreExample(e, qBig, qTok) {
+      const qBig2 = featBigrams(e.q), aBig2 = featBigrams(e.a);
+      let s = 0;
+      for (const b of qBig) { if (qBig2.has(b)) s += 2; else if (aBig2.has(b)) s += 1; }
+      const eTok = new Set([...featTokens(e.q), ...featTokens(e.a)]);
+      for (const t of qTok) if (eTok.has(t)) s += 1;
+      return s;
+    }
+    function pickTrainExamples(cands, text, n) {
+      if (!cands.length) return [];
+      const qBig = featBigrams(text), qTok = featTokens(text);
+      if (!qBig.size && !qTok.size) return cands.slice(0, n);
+      return cands
+        .map((e) => ({ e, s: scoreExample(e, qBig, qTok) }))
+        .sort((x, y) => y.s - x.s || Math.random() - 0.5)
+        .slice(0, n)
+        .map((x) => x.e);
+    }
     function logTrainPair(npc, q, a) {
       const token = localStorage.getItem(SESSION_KEY);
       if (!token || !q || !a) return;
       callRoom({ action: "train_log", token, npc: npc.id, q, a }).catch(() => {});
     }
     async function llmReply(npc, text) {
-      const examples = await getTrainExamples(npc);
+      const pool = await getTrainExamples(npc);
+      const examples = pickTrainExamples(pool, text, 5);
       const sysText = systemPrompt(npc) + (examples.length
         ? "\n\n其他真实用户和你聊过的例子（学自然口语和答法，不要照抄）：\n" +
           examples.map((e) => `用户：${e.q}\n你：${e.a}`).join("\n")
