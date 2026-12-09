@@ -859,6 +859,74 @@ ${styleRule}`;
         .slice(0, n)
         .map((x) => x.e);
     }
+    // Spaced Repetition (SRS): on tu vung theo lich — thay Anki.
+    // Tu vung = goods zh cua NPC; NPC tu nhien hoi tu den han trong prompt.
+    const SRS_INT = [1, 3, 7, 16, 35]; // ngay on lai theo stage 0..4
+    let srsData = null, srsDataKey = "", srsVocab = null, pendingSrs = [];
+    function srsKey() { return "cho-srs-v1:" + (myAccountKey() || "guest"); }
+    function srsLoad() {
+      const k = srsKey();
+      if (srsData && srsDataKey === k) return srsData;
+      try { srsData = JSON.parse(localStorage.getItem(k) || "{}"); } catch (e) { srsData = {}; }
+      srsDataKey = k;
+      return srsData;
+    }
+    function srsSave() {
+      try { localStorage.setItem(srsKey(), JSON.stringify(srsData || {})); } catch (e) {}
+    }
+    function srsWords() {
+      if (srsVocab) return srsVocab;
+      const seen = new Set();
+      srsVocab = [];
+      allNpcs().forEach((n) => (n.goods || []).forEach((g) => {
+        if (g.zh && !seen.has(g.zh)) { seen.add(g.zh); srsVocab.push(g); }
+      }));
+      return srsVocab;
+    }
+    // NPC vua noi chua tu moi -> dua vao danh sach on (stage 0, on sau 1 ngay)
+    function srsExpose(replyZh) {
+      if (!replyZh) return;
+      const data = srsLoad();
+      let changed = false;
+      srsWords().forEach((g) => {
+        if (!replyZh.includes(g.zh) || data[g.zh]) return;
+        data[g.zh] = { s: 0, due: Date.now() + SRS_INT[0] * 86400000, tries: 0 };
+        changed = true;
+      });
+      if (changed) srsSave();
+    }
+    function srsDueWords(n) {
+      const data = srsLoad();
+      const byZh = new Map(srsWords().map((g) => [g.zh, g]));
+      const now = Date.now();
+      return Object.keys(data)
+        .filter((zh) => data[zh] && data[zh].due <= now && byZh.has(zh))
+        .sort((a, b) => data[a].due - data[b].due)
+        .slice(0, n)
+        .map((zh) => ({ zh, keys: byZh.get(zh).keys || [] }));
+    }
+    // Cham cau tra loi cua user cho tu NPC vua hoi
+    function srsGrade(text) {
+      if (!pendingSrs.length) return;
+      const data = srsLoad();
+      let changed = false;
+      pendingSrs.forEach((w) => {
+        const e = data[w.zh];
+        if (!e) return;
+        if (has(text, [w.zh, ...(w.keys || [])])) {
+          e.s = Math.min((e.s || 0) + 1, 5);
+          e.tries = 0;
+          e.due = Date.now() + (e.s >= 5 ? 60 : SRS_INT[Math.min(e.s, 4)]) * 86400000;
+        } else {
+          e.tries = (e.tries || 0) + 1;
+          if (e.tries >= 3) { e.s = Math.min((e.s || 0) + 1, 5); e.tries = 0; }
+          e.due = Date.now() + 86400000;
+        }
+        changed = true;
+      });
+      pendingSrs = [];
+      if (changed) srsSave();
+    }
     function logTrainPair(npc, q, a) {
       const token = localStorage.getItem(SESSION_KEY);
       if (!token || !q || !a) return;
@@ -867,10 +935,14 @@ ${styleRule}`;
     async function llmReply(npc, text) {
       const pool = await getTrainExamples(npc);
       const examples = pickTrainExamples(pool, text, 5);
+      const due = srsDueWords(1);
+      const srsNote = due.length
+        ? `\n\n客人有到期要复习的单词「${due[0].zh}」。找个自然的时机考考客人（比如问它用中文怎么说、什么意思），一两句带过、别生硬，不要每次都考。`
+        : "";
       const sysText = systemPrompt(npc) + (examples.length
         ? "\n\n其他真实用户和你聊过的例子（学自然口语和答法，不要照抄）：\n" +
           examples.map((e) => `用户：${e.q}\n你：${e.a}`).join("\n")
-        : "");
+        : "") + srsNote;
       const messages = [
         { role: "system", content: sysText },
         ...npc.history.slice(-16),
@@ -924,6 +996,7 @@ ${styleRule}`;
       npc.history.push({ role: "assistant", content: line.zh });
       if (npc.history.length > 16) npc.history.splice(0, npc.history.length - 16);
       saveNpcMemory();
+      if (due.length) pendingSrs = due;
       return { line, item: guessItem(npc, text, line.zh), note: "" };
     }
     function guessItem(npc, userText, reply) {
@@ -999,10 +1072,12 @@ ${styleRule}`;
       said = null;
       note = "";
       current = (npc.history && npc.history.length > 0) ? returnOpener(npc) : npc.opener;
+      srsExpose(current && current.zh);
       renderTalk();
     }
     function closeTalk() {
       talking = null;
+      pendingSrs = [];
       said = null;
       note = "";
       renderTalk();
@@ -1014,6 +1089,7 @@ ${styleRule}`;
       current = c.reply;
       note = "";
       addItem(c.item);
+      srsExpose(c.reply.zh);
       appendTrainLog(npc, c.say.zh, c.reply.zh);
       npc.history.push({ role: "user", content: c.say.zh });
       npc.history.push({ role: "assistant", content: c.reply.zh });
@@ -1026,6 +1102,7 @@ ${styleRule}`;
       const input = document.getElementById("free");
       const text = input.value.trim();
       if (!text || busy) return;
+      srsGrade(text);
       said = { zh: text };
       busy = true;
       note = "";
@@ -1042,6 +1119,7 @@ ${styleRule}`;
       current = ans.line;
       note = ans.note || "";
       addItem(ans.item);
+      srsExpose(ans.line.zh);
       renderTalk();
       speak(ans.line.zh);
     }
