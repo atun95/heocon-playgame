@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="theme-color" content="#6b4423">
   <meta name="color-scheme" content="light">
   <meta name="mobile-web-app-capable" content="yes">
@@ -257,7 +257,26 @@
       #pad { grid-template-columns: 64px 64px 64px; width: 204px; }
       #pad button { height: 64px; font-size: 28px; }
       #btnNear { width: 36px; height: 36px; font-size: 15px; box-shadow: 0 2px 0 var(--ink); }
-      #chat { max-height: calc(100% - 16px); }
+      #chat { max-height: 62%; }
+      body.kb-open {
+        padding: 4px;
+        align-items: flex-start;
+      }
+      body.kb-open #zoom { display: none; }
+      body.kb-open #chat {
+        left: 6px; right: 6px; bottom: 6px;
+        max-height: calc(100% - 52px);
+        padding: 6px;
+      }
+      body.kb-open #chat .chathead { margin-bottom: 2px; }
+      body.kb-open #chatPeers { padding: 1px 0 4px; margin-bottom: 2px; }
+      body.kb-open #chat form { margin-top: 4px; }
+      body.kb-open #chat input { padding: 6px 8px; }
+      body.kb-open #talk {
+        left: 6px; right: 6px; bottom: 6px;
+        max-height: calc(100% - 52px);
+        padding: 8px 10px;
+      }
     }
   </style>
 </head>
@@ -1037,7 +1056,8 @@
       sharePlace(dt);
       const hit = nearest();
       nearId = hit ? hit.target.id : null;
-      document.getElementById("controls").hidden = !!talking;
+      const narrow = window.matchMedia("(max-width: 700px)").matches;
+      document.getElementById("controls").hidden = !!(talking || (narrow && isChatOpen()));
       draw();
       placeNear();
       requestAnimationFrame(loop);
@@ -1475,7 +1495,10 @@ ${styleRule}`;
       }
       if (e.key === "Escape") {
         if (talking) closeTalk();
-        else document.getElementById("chat").hidden = true;
+        else {
+          document.getElementById("chatInput").blur();
+          document.getElementById("chat").hidden = true;
+        }
       }
       if (talking && !typing && e.key >= "1" && e.key <= "3") {
         const btn = document.querySelector(`[data-i="${Number(e.key) - 1}"]`);
@@ -1535,6 +1558,7 @@ ${styleRule}`;
       openChat(target);
     });
     document.getElementById("chatClose").addEventListener("click", () => {
+      document.getElementById("chatInput").blur();
       document.getElementById("chat").hidden = true;
     });
     document.getElementById("chatForm").addEventListener("submit", (e) => {
@@ -1976,7 +2000,9 @@ ${styleRule}`;
       renderChatPeers(true);
       renderChatLog(true);
       fetchPeople();
-      document.getElementById("chatInput").focus();
+      if (!window.matchMedia("(max-width: 700px), (pointer: coarse)").matches) {
+        document.getElementById("chatInput").focus();
+      }
     }
     function openChatWith(peerAccount, peerName) {
       const acc = String(peerAccount || "").trim().toLowerCase();
@@ -2182,6 +2208,43 @@ ${styleRule}`;
     if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
       navigator.serviceWorker.register("sw.js").catch(() => {});
     }
+
+    function syncViewport() {
+      const app = document.getElementById("app");
+      const narrow = window.matchMedia("(max-width: 700px)").matches;
+      if (!narrow || !window.visualViewport) {
+        app.style.height = "";
+        app.style.maxHeight = "";
+        document.body.classList.remove("kb-open");
+        return;
+      }
+      const vv = window.visualViewport;
+      const focusedInput = document.activeElement && document.activeElement.matches && document.activeElement.matches("#chatInput, #free");
+      const kbOpen = vv.height < window.innerHeight * 0.78 || !!focusedInput;
+      document.body.classList.toggle("kb-open", kbOpen);
+      if (kbOpen) {
+        const h = Math.max(200, Math.floor(vv.height - 8));
+        app.style.height = h + "px";
+        app.style.maxHeight = h + "px";
+        window.scrollTo(0, 0);
+      } else {
+        app.style.height = "";
+        app.style.maxHeight = "";
+      }
+    }
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener("resize", syncViewport);
+      window.visualViewport.addEventListener("scroll", syncViewport);
+    }
+    document.addEventListener("focusin", () => {
+      syncViewport();
+      setTimeout(syncViewport, 120);
+      setTimeout(syncViewport, 320);
+    });
+    document.addEventListener("focusout", () => {
+      setTimeout(syncViewport, 120);
+    });
+    window.addEventListener("resize", syncViewport);
 
     requestAnimationFrame(loop);
     showAccount();
