@@ -689,58 +689,6 @@
         localStorage.setItem(key, JSON.stringify(arr));
       } catch (e) {}
     }
-    function exportTrainJsonl() {
-      if (!account) return;
-      let rows = [];
-      try {
-        const saved = JSON.parse(localStorage.getItem(trainLogKey()) || "[]");
-        if (Array.isArray(saved) && saved.length) {
-          rows = saved.map((r) => JSON.stringify({ messages: r.messages }));
-        }
-      } catch (e) {}
-      if (!rows.length) {
-        allNpcs().forEach((n) => {
-          if (!n.history || n.history.length < 2) return;
-          const sys = systemPrompt(n);
-          for (let i = 0; i + 1 < n.history.length; i += 2) {
-            if (n.history[i].role === "user" && n.history[i + 1].role === "assistant") {
-              rows.push(JSON.stringify({
-                messages: [
-                  { role: "system", content: sys },
-                  n.history[i],
-                  n.history[i + 1]
-                ]
-              }));
-            }
-          }
-        });
-      }
-      if (!rows.length) {
-        toast("Chưa có lịch sử trò chuyện với NPC");
-        return;
-      }
-      const blob = new Blob([rows.join("\n") + "\n"], { type: "application/jsonl;charset=utf-8" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `cho-npc-history-${myAccountKey() || "user"}.jsonl`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      toast(`Đã xuất ${rows.length} lượt hội thoại`);
-    }
-    function clearNpcMemory() {
-      resetNpcMemoryState();
-      if (account) {
-        try { localStorage.removeItem(npcMemKey()); } catch (e) {}
-        const token = localStorage.getItem(SESSION_KEY);
-        if (token) {
-          callRoom({ action: "npc_clear", token }).catch(() => {});
-        }
-      }
-      toast("Đã xóa trí nhớ NPC");
-    }
     function inferUserLevel(npc) {
       const userMsgs = (npc.history || []).filter((m) => m.role === "user").map((m) => m.content || "");
       if (!userMsgs.length) return "对方刚开口，语气自然亲切、句子简洁好懂即可。";
@@ -896,7 +844,6 @@ ${styleRule}`;
     }
     function srsSave() {
       try { localStorage.setItem(srsKey(), JSON.stringify(srsData || {})); } catch (e) {}
-      renderSrsStats();
     }
     function srsWords() {
       if (srsVocab) return srsVocab;
@@ -953,23 +900,6 @@ ${styleRule}`;
       if (changed) srsSave();
       if (okCount) questEvent("srs_ok", { n: okCount });
     }
-    function srsStatsText() {
-      const data = srsLoad();
-      const words = Object.keys(data);
-      if (!words.length) return "chưa học từ nào — trò chuyện với NPC để học từ mới";
-      const now = Date.now();
-      const due = words.filter((zh) => data[zh].due <= now);
-      const next = words.filter((zh) => data[zh].due > now).sort((a, b) => data[a].due - data[b].due)[0];
-      const mastered = words.filter((zh) => (data[zh].s || 0) >= 5).length;
-      let t = `đã gặp ${words.length} từ · thuộc ${mastered} · đến hạn ôn ${due.length}`;
-      if (next) t += `<br>từ tiếp: ${next} (${new Date(data[next].due).toLocaleDateString("vi-VN")})`;
-      return t;
-    }
-    function renderSrsStats() {
-      const el = document.getElementById("srsStats");
-      if (el) el.innerHTML = srsStatsText();
-    }
-
     // ===== Nhiem vu (quests) — dinh nghia o data.js =====
     // Tu/cau truc HSK2 de nhan dien khi user go cau phuc tap
     const HSK2_MARKERS = [
@@ -1332,15 +1262,12 @@ ${styleRule}`;
     }
 
     document.getElementById("btnSet").addEventListener("click", () => {
-      document.getElementById("menu").hidden = false;
-      document.getElementById("showVi").checked = settings.showVi;
-      renderSrsStats();
-      refreshQuests();
+      const menu = document.getElementById("menu");
+      menu.hidden = !menu.hidden;
+      if (!menu.hidden) document.getElementById("showVi").checked = settings.showVi;
     });
     document.getElementById("closeSet").addEventListener("click", () => { document.getElementById("menu").hidden = true; });
     document.getElementById("saveSet").addEventListener("click", saveSettings);
-    document.getElementById("exportTrain").addEventListener("click", exportTrainJsonl);
-    document.getElementById("clearNpcMem").addEventListener("click", clearNpcMemory);
 
     window.addEventListener("keydown", (e) => {
       const typing = e.target && e.target.matches && e.target.matches("input, textarea");
