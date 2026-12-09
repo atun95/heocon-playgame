@@ -131,6 +131,16 @@ create table if not exists public.market_npc_memory (
   updated_at timestamptz not null default now()
 );
 
+create table if not exists public.market_train_logs (
+  id bigint generated always as identity primary key,
+  npc text not null,
+  q text not null,
+  a text not null,
+  at_ms bigint not null
+);
+
+create index if not exists market_train_logs_npc_idx on public.market_train_logs (npc, at_ms desc);
+
 alter table public.market_players enable row level security;
 alter table public.market_sessions enable row level security;
 alter table public.market_presence enable row level security;
@@ -138,6 +148,7 @@ alter table public.market_chat enable row level security;
 alter table public.market_dms enable row level security;
 alter table public.market_dm_read enable row level security;
 alter table public.market_npc_memory enable row level security;
+alter table public.market_train_logs enable row level security;
 
 create or replace function public.market_auth(
   p_action text,
@@ -263,6 +274,8 @@ declare
   v_dm_read jsonb;
   v_people jsonb;
   v_mem jsonb;
+  v_ans text;
+  v_examples jsonb;
 begin
   if v_tok !~ '^[a-f0-9]{64}$' then
     return jsonb_build_object('error', 'Hết phiên.', 'code', 401);
@@ -391,6 +404,34 @@ begin
   if p_action = 'npc_clear' then
     delete from public.market_npc_memory where account = v_acc;
     return jsonb_build_object('ok', true);
+  end if;
+
+  if p_action = 'train_log' then
+    v_id := lower(left(regexp_replace(coalesce(p_payload->>'npc', ''), '[^a-z0-9_-]', '', 'g'), 24));
+    v_text := left(btrim(regexp_replace(coalesce(p_payload->>'q', ''), '[\x00-\x1f]+', '', 'g')), 200);
+    v_text := btrim(regexp_replace(v_text, '\s+', ' ', 'g'));
+    v_ans := left(btrim(regexp_replace(coalesce(p_payload->>'a', ''), '[\x00-\x1f]+', '', 'g')), 300);
+    v_ans := btrim(regexp_replace(v_ans, '\s+', ' ', 'g'));
+    if v_id <> '' and v_text <> '' and v_ans <> '' then
+      insert into public.market_train_logs(npc, q, a, at_ms)
+      values (v_id, v_text, v_ans, v_now);
+      delete from public.market_train_logs where at_ms < v_now - 2592000000;
+    end if;
+    return jsonb_build_object('ok', true);
+  end if;
+
+  if p_action = 'train_examples' then
+    v_id := lower(left(regexp_replace(coalesce(p_payload->>'npc', ''), '[^a-z0-9_-]', '', 'g'), 24));
+    select coalesce(jsonb_agg(jsonb_build_object('q', q, 'a', a)), '[]'::jsonb)
+    into v_examples
+    from (
+      select q, a from public.market_train_logs
+      where (v_id = '' or npc = v_id)
+        and at_ms >= v_now - 2592000000
+      order by random()
+      limit 5
+    ) t;
+    return jsonb_build_object('examples', v_examples);
   end if;
 
   -- default: 'here'

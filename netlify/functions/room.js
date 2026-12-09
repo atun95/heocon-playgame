@@ -250,6 +250,38 @@ export default async (req) => {
     return json(200, { ok: true });
   }
 
+  if (body.action === "train_log") {
+    const npc = String(body.npc || "").toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 24);
+    const q = cleanLong(body.q, 200);
+    const a = cleanLong(body.a, 300);
+    if (npc && q && a) {
+      const id = `train:${npc}:${now.toString(36)}${Math.random().toString(16).slice(2, 8)}`;
+      await store.setJSON(id, { npc, q, a, at: now });
+    }
+    return json(200, { ok: true });
+  }
+
+  if (body.action === "train_examples") {
+    const want = String(body.npc || "").toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 24);
+    const cutoff = now - 30 * 24 * 60 * 60 * 1000;
+    const listed = await store.list({ prefix: "train:" });
+    const rows = [];
+    for (const blob of listed.blobs || []) {
+      const row = await store.get(blob.key, { type: "json", consistency: "strong" });
+      if (!row || !row.q || !row.a || row.at < cutoff) {
+        await store.delete(blob.key);
+        continue;
+      }
+      if (want && row.npc !== want) continue;
+      rows.push({ q: cleanLong(row.q, 200), a: cleanLong(row.a, 300) });
+    }
+    for (let i = rows.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [rows[i], rows[j]] = [rows[j], rows[i]];
+    }
+    return json(200, { examples: rows.slice(0, 5) });
+  }
+
   await store.setJSON(mine, {
     name: person.actor,
     x: clamp(body.x, 0, MAP_W, MAP_W / 2),
