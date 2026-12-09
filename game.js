@@ -1082,8 +1082,18 @@ ${styleRule}`;
       box.querySelectorAll("[data-i]").forEach((btn) => btn.addEventListener("click", () => pick(npc, Number(btn.dataset.i))));
       box.querySelector("#say").addEventListener("click", () => sendFree(npc));
       const micBtn = box.querySelector("#mic");
-      micBtn.addEventListener("pointerdown", (e) => { e.preventDefault(); startVoice(npc); });
-      ["pointerup", "pointercancel", "pointerleave"].forEach((ev) => micBtn.addEventListener(ev, stopVoice));
+      micBtn.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        try { micBtn.setPointerCapture(e.pointerId); } catch (err) {}
+        if (voiceHolding && voiceToggle) { stopVoice(); return; }
+        voiceDownAt = Date.now();
+        startVoice(npc);
+      });
+      ["pointerup", "pointercancel"].forEach((ev) => micBtn.addEventListener(ev, () => {
+        if (!voiceHolding || voiceToggle) return;
+        if (Date.now() - voiceDownAt < 350) { voiceToggle = true; return; } // cham nhanh -> che do bat/tat
+        stopVoice();
+      }));
       micBtn.addEventListener("contextmenu", (e) => e.preventDefault());
       box.querySelector("#free").addEventListener("keydown", (e) => {
         if (e.key === "Enter") { e.preventDefault(); sendFree(npc); }
@@ -1146,6 +1156,7 @@ ${styleRule}`;
     // SpeechRecognition (Chrome/Edge), nhan dien tieng Trung zh-CN.
     let voiceRec = null, voiceHolding = false, voiceNpc = null;
     let voiceFinal = "", voiceInterim = "", voiceSent = false;
+    let voiceToggle = false, voiceDownAt = 0;
     function paintMic(on) {
       const m = document.getElementById("mic");
       if (m) m.classList.toggle("rec", on);
@@ -1154,14 +1165,14 @@ ${styleRule}`;
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SR) { toast("Trình duyệt không hỗ trợ nhận diện giọng nói"); return; }
       if (voiceHolding) return;
-      voiceNpc = npc; voiceFinal = ""; voiceInterim = ""; voiceSent = false;
+      voiceNpc = npc; voiceFinal = ""; voiceInterim = ""; voiceSent = false; voiceToggle = false;
       voiceRec = new SR();
       voiceRec.lang = "zh-CN";
       voiceRec.interimResults = true;
       voiceRec.continuous = true;
       voiceRec.onstart = () => { voiceHolding = true; paintMic(true); };
       voiceRec.onend = () => {
-        voiceHolding = false; paintMic(false);
+        voiceHolding = false; voiceToggle = false; paintMic(false);
         const text = (voiceFinal + voiceInterim).trim();
         voiceInterim = "";
         if (text && voiceNpc && !voiceSent) {
