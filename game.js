@@ -26,23 +26,13 @@
     function loadSettings() {
       try {
         const s = JSON.parse(localStorage.getItem("cho-llm-v1") || "{}");
-        return {
-          showVi: !!s.showVi,
-          llm: ["edge", "gemini", "openai", "pollinations"].includes(s.llm) ? s.llm : "edge",
-          llmKey: s.llmKey || "",
-          llmUrl: s.llmUrl || "",
-          llmModel: s.llmModel || ""
-        };
+        return { showVi: !!s.showVi };
       } catch (e) {
-        return { showVi: false, llm: "edge", llmKey: "", llmUrl: "", llmModel: "" };
+        return { showVi: false };
       }
     }
     function saveSettings() {
       settings.showVi = document.getElementById("showVi").checked;
-      settings.llm = document.getElementById("llmProvider").value;
-      settings.llmKey = document.getElementById("llmKey").value.trim();
-      settings.llmUrl = document.getElementById("llmUrl").value.trim();
-      settings.llmModel = document.getElementById("llmModel").value.trim();
       localStorage.setItem("cho-llm-v1", JSON.stringify(settings));
       document.getElementById("menu").hidden = true;
       toast("保存了");
@@ -577,10 +567,6 @@
       return { line, item, note: "" };
     }
 
-    // Provider LLM chọn trong Cài đặt (localStorage "cho-llm-v1"): pollinations / gemini / openai-compatible.
-    // GEMINI_KEY chỉ là fallback nếu chưa nhập key trong Cài đặt.
-    const GEMINI_KEY = "";
-
     let npcMemory = { profile: { facts: [], bought: [], updatedAt: 0 }, npcs: {} };
     function npcMemKey() {
       return "cho-npc-mem-v1:" + myAccountKey();
@@ -860,8 +846,10 @@ ${styleRule}`;
         ...npc.history.slice(-16),
         { role: "user", content: text }
       ];
+      // Model chung do chủ game cấu hình trong Supabase Edge Function (secrets
+      // LLM_BASE_URL / LLM_KEY / LLM_MODEL). Lỗi thì fallback pollinations miễn phí.
       let raw = "";
-      if (settings.llm === "edge") {
+      try {
         const ctrl = new AbortController();
         const timer = setTimeout(() => ctrl.abort(), 30000);
         const r = await fetch(CLOUD_URL + "/functions/v1/llm", {
@@ -878,42 +866,7 @@ ${styleRule}`;
         const data = await r.json().catch(() => ({}));
         if (!r.ok) throw new Error(data.error || "llm " + r.status);
         raw = data.text || "";
-      } else if (settings.llm === "gemini") {
-        const key = settings.llmKey || GEMINI_KEY;
-        if (!key) throw new Error("no key");
-        const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-          body: JSON.stringify({
-            contents: [{ role: "user", parts: [{ text: messages.map((m) => (m.role === "system" ? m.content : (m.role === "user" ? "客人：" : "你：") + m.content)).join("\n") }] }],
-            generationConfig: { temperature: 0.9 }
-          })
-        });
-        const data = await r.json();
-        if (!r.ok) throw new Error(data.error?.message || "gemini");
-        raw = data.candidates?.[0]?.content?.parts?.map((p) => p.text).join("") || "";
-      } else if (settings.llm === "openai") {
-        const base = (settings.llmUrl || "https://api.openai.com/v1").replace(/\/+$/, "");
-        const url = /\/chat\/completions$/.test(base) ? base : base + "/chat/completions";
-        const headers = { "Content-Type": "application/json" };
-        if (settings.llmKey) headers["Authorization"] = "Bearer " + settings.llmKey;
-        const ctrl = new AbortController();
-        const timer = setTimeout(() => ctrl.abort(), 30000);
-        const r = await fetch(url, {
-          method: "POST",
-          headers,
-          signal: ctrl.signal,
-          body: JSON.stringify({
-            model: settings.llmModel || "gpt-4o-mini",
-            temperature: 0.9,
-            messages
-          })
-        });
-        clearTimeout(timer);
-        const data = await r.json().catch(() => ({}));
-        if (!r.ok) throw new Error(data.error?.message || "llm " + r.status);
-        raw = data.choices?.[0]?.message?.content || "";
-      } else {
+      } catch (e) {
         const ctrl = new AbortController();
         const timer = setTimeout(() => ctrl.abort(), 18000);
         const r = await fetch("https://text.pollinations.ai/openai", {
@@ -928,7 +881,7 @@ ${styleRule}`;
         try {
           const data = JSON.parse(body);
           raw = data.choices?.[0]?.message?.content || body;
-        } catch (e) { raw = body; }
+        } catch (e2) { raw = body; }
       }
       const obj = extractJSON(raw);
       const line = obj && obj.zh
@@ -1071,20 +1024,10 @@ ${styleRule}`;
       speechSynthesis.speak(u);
     }
 
-    function syncLlmCfg() {
-      const p = document.getElementById("llmProvider").value;
-      document.getElementById("llmCfg").hidden = p === "pollinations" || p === "edge";
-    }
     document.getElementById("btnSet").addEventListener("click", () => {
       document.getElementById("menu").hidden = false;
       document.getElementById("showVi").checked = settings.showVi;
-      document.getElementById("llmProvider").value = settings.llm;
-      document.getElementById("llmKey").value = settings.llmKey;
-      document.getElementById("llmUrl").value = settings.llmUrl;
-      document.getElementById("llmModel").value = settings.llmModel;
-      syncLlmCfg();
     });
-    document.getElementById("llmProvider").addEventListener("change", syncLlmCfg);
     document.getElementById("closeSet").addEventListener("click", () => { document.getElementById("menu").hidden = true; });
     document.getElementById("saveSet").addEventListener("click", saveSettings);
     document.getElementById("exportTrain").addEventListener("click", exportTrainJsonl);

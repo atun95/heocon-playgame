@@ -48,19 +48,6 @@
       <div id="menu" hidden>
         <h3>设置</h3>
         <label><input type="checkbox" id="showVi"> Hiện nghĩa tiếng Việt</label>
-        <label>AI cho NPC:
-          <select id="llmProvider">
-            <option value="edge">Chung — model của chủ game (server)</option>
-            <option value="pollinations">Miễn phí (pollinations)</option>
-            <option value="gemini">Gemini (cần API key)</option>
-            <option value="openai">OpenAI-compatible (fine-tune / OpenRouter / local)</option>
-          </select>
-        </label>
-        <div id="llmCfg" hidden>
-          <input id="llmKey" type="password" placeholder="API key (Gemini / OpenAI; để trống nếu server local không cần)">
-          <input id="llmUrl" placeholder="Base URL, vd https://api.openai.com/v1 hoặc http://localhost:1234/v1">
-          <input id="llmModel" placeholder="Model, vd gpt-4o-mini hoặc tên model fine-tune">
-        </div>
         <p class="note">Ô tự gõ hỏi AI miễn phí và tự nhớ lịch sử trò chuyện để các nhân vật trả lời hợp thói quen của bạn hơn.</p>
         <div class="rowbtns" style="flex-wrap:wrap; margin-bottom:8px;">
           <button type="button" id="exportTrain">Xuất lịch sử (JSONL)</button>
