@@ -1,7 +1,7 @@
 {
-  "name": "市场 · 火车站 — Chợ & Ga tàu",
-  "short_name": "市场·车站",
-  "description": "Đi chợ, ra ga tàu và luyện nói tiếng Trung với người bán, nhân viên ga.",
+  "name": "市场 · 火车站 · 学校 — Chợ & Ga tàu & Trường",
+  "short_name": "市场·车站·学校",
+  "description": "Đi chợ, ra ga tàu, đến trường học và luyện nói tiếng Trung với người bán, nhân viên ga, thầy cô bạn bè.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
