@@ -174,12 +174,14 @@
     .py { color: #8a6a45; font-size: 14px; }
     .vi { font-size: 14px; }
     .choices { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-    .choices button, #say, #menu button {
+    .choices button, #say, #mic, #menu button {
       cursor: pointer; text-align: left; background: #fff; border: 3px solid var(--ink);
       border-radius: 12px; padding: 6px 10px; font-weight: 800; box-shadow: 0 3px 0 var(--ink);
       font: inherit;
     }
-    #say { flex: none; min-width: 64px; text-align: center; }
+    #say, #mic { flex: none; min-width: 64px; text-align: center; }
+    #mic.rec { background: #e05555; color: #fff; animation: micpulse 1s infinite; }
+    @keyframes micpulse { 50% { opacity: .55; } }
     .choices button small { display: block; font-weight: 600; color: #8a6a45; }
     .sayrow { display: flex; gap: 8px; margin-top: 8px; }
     .sayrow input {
