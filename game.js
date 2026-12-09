@@ -1043,11 +1043,12 @@ ${styleRule}`;
       const undone = QUESTS.filter((q) => !(data[q.id] && data[q.id].done));
       if (!undone.length) { el.hidden = true; return; }
       el.hidden = false;
-      el.innerHTML = `<div class="qh-title">任务 · ${QUESTS.length - undone.length}/${QUESTS.length}</div>` +
-        undone.slice(0, 3).map((q) => {
-          const st = data[q.id] || { p: 0 };
-          return `<div>· ${q.zh} <b>${Math.min(st.p || 0, q.n)}/${q.n}</b></div>`;
-        }).join("");
+      // Chi hien nhiem vu co % hoan thanh cao nhat (uu tien gan xong)
+      const next = undone
+        .map((q) => ({ q, st: data[q.id] || { p: 0 } }))
+        .sort((a, b) => (b.st.p || 0) / b.q.n - (a.st.p || 0) / a.q.n)[0];
+      const pct = Math.round(Math.min(next.st.p || 0, next.q.n) / next.q.n * 100);
+      el.innerHTML = `<span class="qh-title">${QUESTS.length - undone.length}/${QUESTS.length}</span> ${next.q.zh} <b>${pct}%</b>`;
     }
     function refreshQuests() { renderQuests(); renderQuestHud(); }
     function logTrainPair(npc, q, a) {
