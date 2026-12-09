@@ -1,0 +1,1867 @@
+    let sceneId = "market";
+    let sceneDef = SCENES.market;
+    let npcs = marketNpcs;
+    let stallLook = SCENES.market.stallLook;
+
+    const canvas = document.getElementById("view");
+    const ctx = canvas.getContext("2d");
+    let viewCam = { zoom: 1, x: 0, y: 0, ox: 0, oy: 0 };
+    let zoomChoice = null;
+    const ZOOM_MAX = 3;
+    const keys = {};
+    const player = { x: (sceneDef.spawn.c + 0.5) * T, y: (sceneDef.spawn.r + 0.5) * T, dir: "up", walk: 0, shirt: "#3b82f6", hair: "#3a2a22" };
+    const others = [];
+    const SHIRTS = ["#e85d4c", "#3cb371", "#f2b84b", "#7b4bb5", "#4aa3d8", "#f2a2c0", "#d97706", "#0f766e"];
+    const basket = [];
+    let account = null;
+    let talking = null;
+    let said = null;
+    let current = null;
+    let busy = false;
+    let note = "";
+    let nearId = null;
+    let last = performance.now();
+    const settings = loadSettings();
+
+    function loadSettings() {
+      try {
+        const s = JSON.parse(localStorage.getItem("cho-llm-v1") || "{}");
+        return {
+          showVi: !!s.showVi,
+          llm: ["edge", "gemini", "openai", "pollinations"].includes(s.llm) ? s.llm : "edge",
+          llmKey: s.llmKey || "",
+          llmUrl: s.llmUrl || "",
+          llmModel: s.llmModel || ""
+        };
+      } catch (e) {
+        return { showVi: false, llm: "edge", llmKey: "", llmUrl: "", llmModel: "" };
+      }
+    }
+    function saveSettings() {
+      settings.showVi = document.getElementById("showVi").checked;
+      settings.llm = document.getElementById("llmProvider").value;
+      settings.llmKey = document.getElementById("llmKey").value.trim();
+      settings.llmUrl = document.getElementById("llmUrl").value.trim();
+      settings.llmModel = document.getElementById("llmModel").value.trim();
+      localStorage.setItem("cho-llm-v1", JSON.stringify(settings));
+      document.getElementById("menu").hidden = true;
+      toast("保存了");
+    }
+
+    function solidAt(x, y) {
+      const c = Math.floor(x / T), r = Math.floor(y / T);
+      if (c < 0 || r < 0 || c >= COLS || r >= ROWS) return true;
+      return "T#BWRHNV".includes(MAP[r][c]);
+    }
+    function blocked(x, y) {
+      const w = 11, h = 7;
+      return solidAt(x - w, y - h) || solidAt(x + w, y - h) || solidAt(x - w, y + h) || solidAt(x + w, y + h);
+    }
+    function dist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
+    function nearest() {
+      let best = null, bestD = 74;
+      npcs.forEach((n) => {
+        const d = dist(player, n);
+        if (d < bestD) { best = { kind: "npc", target: n }; bestD = d; }
+      });
+      others.forEach((p) => {
+        if (!p.account) return;
+        const d = dist(player, p);
+        if (d < bestD) { best = { kind: "user", target: p }; bestD = d; }
+      });
+      return best;
+    }
+    function interactNear(hit) {
+      if (!hit) return;
+      if (hit.kind === "user") openChatWith(hit.target.account, hit.target.name);
+      else openTalk(hit.target);
+    }
+
+    function roundRect(x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+    function paint(color) { ctx.fillStyle = color; ctx.fill(); ctx.strokeStyle = "#3d2914"; ctx.lineWidth = 3; ctx.stroke(); }
+
+    function drawFloor() {
+      const station = sceneId === "station";
+      const paved = !!sceneDef.paved;
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const t = MAP[r][c];
+          const x = c * T, y = r * T;
+          if (t === "W") {
+            ctx.fillStyle = "#7ec8e3";
+            ctx.fillRect(x, y, T, T);
+            ctx.fillStyle = "rgba(255,255,255,.35)";
+            ctx.beginPath();
+            ctx.ellipse(x + 16, y + 20, 8, 3, 0, 0, 7);
+            ctx.fill();
+          } else if (t === "P" || t === "B" || t === "E" || t === "N") {
+            ctx.fillStyle = ((c + r) % 2) ? (paved ? "#d3c9b4" : "#f0d7a2") : (paved ? "#c9bfa6" : "#e7c78a");
+            ctx.fillRect(x, y, T, T);
+          } else if (t === "R") {
+            ctx.fillStyle = "#5d6470";
+            ctx.fillRect(x, y, T, T);
+            ctx.fillStyle = "#8b93a1";
+            for (let i = 0; i < 4; i++) ctx.fillRect(x + 4 + i * 12, y + 6, 5, T - 12);
+            ctx.fillStyle = "#dfe5ee";
+            ctx.fillRect(x, y + 12, T, 4);
+            ctx.fillRect(x, y + 32, T, 4);
+          } else if (t === "V") {
+            ctx.fillStyle = "#4a4f5a";
+            ctx.fillRect(x, y, T, T);
+          } else if (t === "H") {
+            ctx.fillStyle = ((c + r) % 2) ? "#b9b0a0" : "#aea58f";
+            ctx.fillRect(x, y, T, T);
+          } else {
+            ctx.fillStyle = ((c + r) % 2) ? (station ? "#b3aa97" : "#74c466") : (station ? "#a89e89" : "#67b85a");
+            ctx.fillRect(x, y, T, T);
+            if (!station && t === "G" && (c * 3 + r) % 5 === 0) {
+              ctx.fillStyle = "rgba(255,255,255,.28)";
+              ctx.fillRect(x + 14, y + 18, 3, 8);
+              ctx.fillRect(x + 20, y + 16, 3, 8);
+            }
+          }
+        }
+      }
+    }
+    function drawStall(c, r, look) {
+      const x = c * T + 4, y = r * T + 6, w = T * 2 - 8, h = T * 2 - 10;
+      roundRect(x, y + 16, w, h - 16, 8);
+      ctx.fillStyle = "#e2b56a";
+      ctx.fill();
+      ctx.strokeStyle = "#3d2914"; ctx.lineWidth = 3; ctx.stroke();
+      roundRect(x, y, w, 22, 6);
+      ctx.fillStyle = look.a;
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = look.b;
+      for (let i = 0; i < 4; i++) ctx.fillRect(x + 8 + i * 20, y + 4, 8, 14);
+      look.dots.forEach((col, i) => {
+        ctx.beginPath();
+        ctx.arc(x + 18 + i * 22, y + h - 22, 7, 0, 7);
+        ctx.fillStyle = col;
+        ctx.fill();
+        ctx.stroke();
+      });
+      roundRect(x + w / 2 - 16, y + 24, 32, 22, 6);
+      ctx.fillStyle = "#fff8ee";
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#3d2914";
+      ctx.font = "800 16px Microsoft YaHei, Segoe UI";
+      ctx.textAlign = "center";
+      ctx.fillText(look.sign, x + w / 2, y + 40);
+    }
+    function drawCart(c, r) {
+      const x = c * T + 6, y = r * T + 10;
+      roundRect(x, y + 8, T - 12, T - 22, 8);
+      ctx.fillStyle = "#f2a2c0"; ctx.fill(); ctx.strokeStyle = "#3d2914"; ctx.lineWidth = 3; ctx.stroke();
+      ctx.fillStyle = "#fff8ee";
+      ctx.font = "800 14px Microsoft YaHei, Segoe UI";
+      ctx.textAlign = "center";
+      ctx.fillText("包", x + (T - 12) / 2, y + 28);
+    }
+    function drawTree(c, r) {
+      const x = c * T + T / 2, y = r * T + T / 2;
+      ctx.fillStyle = "#8a5a32";
+      ctx.fillRect(x - 4, y, 8, 16);
+      ctx.beginPath();
+      ctx.arc(x, y - 2, 16, 0, 7);
+      ctx.fillStyle = "#3e9a45";
+      ctx.fill();
+      ctx.strokeStyle = "#3d2914"; ctx.lineWidth = 3; ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(x - 6, y - 6, 6, 0, 7);
+      ctx.fillStyle = "#57b85a";
+      ctx.fill();
+    }
+    function drawPerson(p, bob) {
+      const x = p.x, y = p.y + bob;
+      ctx.fillStyle = "rgba(0,0,0,.18)";
+      ctx.beginPath();
+      ctx.ellipse(p.x, p.y + 4, 12, 5, 0, 0, 7);
+      ctx.fill();
+      roundRect(x - 11, y - 22, 22, 18, 7);
+      ctx.fillStyle = p.shirt || "#3b82f6";
+      ctx.fill(); ctx.strokeStyle = "#3d2914"; ctx.lineWidth = 3; ctx.stroke();
+      if (p.apron) {
+        roundRect(x - 7, y - 20, 14, 16, 4);
+        ctx.fillStyle = p.apron; ctx.fill(); ctx.stroke();
+      }
+      ctx.beginPath();
+      ctx.arc(x, y - 32, 11, 0, 7);
+      ctx.fillStyle = "#ffd3b0"; ctx.fill(); ctx.stroke();
+      if (p.bun) {
+        ctx.beginPath();
+        ctx.arc(x, y - 44, 5, 0, 7);
+        ctx.fillStyle = p.hair; ctx.fill(); ctx.stroke();
+      } else if (p.hat) {
+        roundRect(x - 14, y - 40, 28, 6, 2);
+        ctx.fillStyle = "#fff"; ctx.fill(); ctx.stroke();
+      } else {
+        roundRect(x - 11, y - 42, 22, 10, 6);
+        ctx.fillStyle = p.hair || "#3a2a22"; ctx.fill(); ctx.stroke();
+      }
+      ctx.fillStyle = "#3d2914";
+      const eye = p.dir === "left" ? -2 : p.dir === "right" ? 2 : 0;
+      ctx.beginPath(); ctx.arc(x - 4 + eye, y - 33, 1.6, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.arc(x + 4 + eye, y - 33, 1.6, 0, 7); ctx.fill();
+    }
+    function drawName(n) {
+      ctx.font = "800 13px Microsoft YaHei, Segoe UI";
+      ctx.textAlign = "center";
+      const w = ctx.measureText(n.name).width + 12;
+      roundRect(n.x - w / 2, n.y - 62, w, 18, 8);
+      ctx.fillStyle = "#fff8ee"; ctx.fill(); ctx.strokeStyle = "#3d2914"; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = "#3d2914";
+      ctx.fillText(n.name, n.x, n.y - 49);
+    }
+
+    function drawSign() {
+      const s = sceneDef.sign;
+      const x = s.x, y = s.y;
+      ctx.fillStyle = "#8a5a32";
+      ctx.fillRect(x + 16, y, 6, 28);
+      roundRect(x, y - 18, 40, 22, 6);
+      ctx.fillStyle = "#fff8ee"; ctx.fill(); ctx.strokeStyle = "#3d2914"; ctx.lineWidth = 3; ctx.stroke();
+      ctx.fillStyle = "#3d2914";
+      ctx.font = "800 14px Microsoft YaHei, Segoe UI";
+      ctx.textAlign = "center";
+      ctx.fillText(s.text, x + 20, y - 2);
+    }
+    function drawHall(c, r) {
+      let w = 0;
+      while (MAP[r][c + w] === "H") w++;
+      let h = 0;
+      while (r + h < ROWS && MAP[r + h][c] === "H") h++;
+      const x = c * T, y = r * T, W = w * T, H = h * T;
+      roundRect(x + 6, y + 14, W - 12, H - 18, 10);
+      ctx.fillStyle = "#e8ddc8"; ctx.fill(); ctx.strokeStyle = "#3d2914"; ctx.lineWidth = 3; ctx.stroke();
+      roundRect(x, y, W, 30, 8);
+      ctx.fillStyle = "#8a4b3a"; ctx.fill(); ctx.stroke();
+      roundRect(x + W / 2 - 44, y + 5, 88, 22, 6);
+      ctx.fillStyle = "#fff8ee"; ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#3d2914";
+      ctx.font = "800 15px Microsoft YaHei, Segoe UI";
+      ctx.textAlign = "center";
+      ctx.fillText(sceneDef.hallSign || "火车站", x + W / 2, y + 21);
+      for (let wx = x + 30; wx < x + W - 40; wx += 72) {
+        roundRect(wx, y + 52, 34, 26, 4);
+        ctx.fillStyle = "#bcd7ea"; ctx.fill(); ctx.stroke();
+      }
+      roundRect(x + W / 2 - 22, y + H - 42, 44, 36, 6);
+      ctx.fillStyle = "#7a5a3a"; ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#fff8ee";
+      ctx.font = "800 12px Microsoft YaHei, Segoe UI";
+      ctx.fillText(sceneDef.hallDoor || "进站", x + W / 2, y + H - 20);
+    }
+    function drawBench(c, r) {
+      const x = c * T, y = r * T;
+      roundRect(x + 6, y + 10, T - 12, 12, 5);
+      ctx.fillStyle = "#a5713f"; ctx.fill(); ctx.strokeStyle = "#3d2914"; ctx.lineWidth = 3; ctx.stroke();
+      roundRect(x + 6, y + 26, T - 12, 10, 5);
+      ctx.fillStyle = "#8a5a32"; ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#5d3a1e";
+      ctx.fillRect(x + 10, y + 36, 5, 8);
+      ctx.fillRect(x + T - 15, y + 36, 5, 8);
+    }
+    function drawDoor(c, r) {
+      const d = sceneDef.doors[c + "," + r];
+      const x = c * T, y = r * T;
+      ctx.fillStyle = "rgba(126,200,234,.30)";
+      ctx.beginPath();
+      ctx.ellipse(x + T / 2, y + T - 7, T * 0.36, 7, 0, 0, 7);
+      ctx.fill();
+      ctx.fillStyle = "#8a5a32";
+      ctx.strokeStyle = "#3d2914"; ctx.lineWidth = 3;
+      ctx.fillRect(x + 3, y + 6, 10, T - 10); ctx.strokeRect(x + 3, y + 6, 10, T - 10);
+      ctx.fillRect(x + T - 13, y + 6, 10, T - 10); ctx.strokeRect(x + T - 13, y + 6, 10, T - 10);
+      roundRect(x - 4, y - 2, T + 8, 16, 5);
+      ctx.fillStyle = "#a5713f"; ctx.fill(); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x + T / 2 - 12, y + 14); ctx.lineTo(x + T / 2 - 12, y + 18);
+      ctx.moveTo(x + T / 2 + 12, y + 14); ctx.lineTo(x + T / 2 + 12, y + 18);
+      ctx.stroke();
+      roundRect(x + 5, y + 18, T - 10, 26, 5);
+      ctx.fillStyle = "#fff8ee"; ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#3d2914";
+      ctx.font = "800 12.5px Microsoft YaHei, Segoe UI";
+      ctx.textAlign = "center";
+      ctx.fillText((d && d.label) || "出", x + T / 2, y + 31);
+      if (d && d.labelVi) {
+        ctx.font = "700 10px Segoe UI, sans-serif";
+        ctx.fillStyle = "#6b5344";
+        ctx.fillText(d.labelVi, x + T / 2, y + 40);
+      }
+    }
+    function drawTrain() {
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          if (MAP[r][c] !== "V" || (r > 0 && MAP[r - 1][c] === "V")) continue;
+          let w = 0;
+          while (c + w < COLS && MAP[r][c + w] === "V") w++;
+          const x = c * T - 8, y = r * T - 12, W = w * T + 16, H = 2 * T + 24;
+          roundRect(x, y, W, H, 14);
+          ctx.fillStyle = "#f2b84b"; ctx.fill(); ctx.strokeStyle = "#3d2914"; ctx.lineWidth = 4; ctx.stroke();
+          ctx.fillStyle = "#3b82f6";
+          ctx.fillRect(x + 4, y + H * 0.55, W - 8, 12);
+          ctx.fillStyle = "#fff8ee";
+          for (let wx = x + 22; wx < x + W - 30; wx += 64) {
+            roundRect(wx, y + 16, 30, 22, 4);
+            ctx.fill(); ctx.stroke();
+          }
+          ctx.fillStyle = "#3d2914";
+          for (let dx = x + 60; dx < x + W - 50; dx += 160) {
+            roundRect(dx, y + 16, 16, H - 44, 4);
+            ctx.fillStyle = "#e8ddc8"; ctx.fill(); ctx.stroke();
+            ctx.fillStyle = "#3d2914";
+          }
+          ctx.fillStyle = "#2f3542";
+          ctx.fillRect(x + 6, y + H - 12, W - 12, 8);
+        }
+      }
+    }
+    function drawCurb(c, r) {
+      const x = c * T + 3, y = r * T + 3;
+      ctx.fillStyle = "#9a917f";
+      ctx.fillRect(x, y, T - 6, T - 6);
+      ctx.strokeStyle = "#3d2914"; ctx.lineWidth = 3;
+      ctx.strokeRect(x, y, T - 6, T - 6);
+    }
+
+    function layoutView() {
+      const narrow = window.matchMedia("(max-width: 700px)").matches;
+      if (zoomChoice == null) zoomChoice = narrow ? 2 : 0;
+      let w, h;
+      if (!narrow) {
+        w = COLS * T;
+        h = ROWS * T;
+      } else {
+        const rect = document.getElementById("screen").getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        w = Math.max(2, Math.round(rect.width * dpr));
+        h = Math.max(2, Math.round(rect.height * dpr));
+      }
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+      const fit = Math.min(w / (COLS * T), h / (ROWS * T));
+      const close = Math.max(w / (6.2 * T), h / (ROWS * T));
+      const zoom = fit * Math.pow(close / fit, zoomChoice / ZOOM_MAX);
+      const vw = w / zoom;
+      const vh = h / zoom;
+      const worldW = COLS * T;
+      const worldH = ROWS * T;
+      let x = 0, y = 0, ox = 0, oy = 0;
+      if (vw >= worldW) ox = (w - worldW * zoom) / 2;
+      else x = Math.max(0, Math.min(worldW - vw, player.x - vw * 0.5));
+      if (vh >= worldH) oy = (h - worldH * zoom) / 2;
+      else y = Math.max(0, Math.min(worldH - vh, player.y - vh * 0.58));
+      viewCam = { zoom, x, y, ox, oy };
+      const zin = document.getElementById("zoomIn");
+      const zout = document.getElementById("zoomOut");
+      if (zin) zin.disabled = zoomChoice >= ZOOM_MAX;
+      if (zout) zout.disabled = zoomChoice <= 0;
+    }
+    function worldToScreen(wx, wy) {
+      const box = canvas.getBoundingClientRect();
+      const screen = document.getElementById("screen").getBoundingClientRect();
+      const cx = (wx - viewCam.x) * viewCam.zoom + viewCam.ox;
+      const cy = (wy - viewCam.y) * viewCam.zoom + viewCam.oy;
+      return {
+        left: (cx / canvas.width) * box.width + (box.left - screen.left),
+        top: (cy / canvas.height) * box.height + (box.top - screen.top)
+      };
+    }
+    function draw() {
+      layoutView();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.setTransform(viewCam.zoom, 0, 0, viewCam.zoom, -viewCam.x * viewCam.zoom + viewCam.ox, -viewCam.y * viewCam.zoom + viewCam.oy);
+      drawFloor();
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          if (MAP[r][c] === "#" && MAP[r][c - 1] !== "#" && MAP[r - 1]?.[c] !== "#") {
+            drawStall(c, r, stallLook[c + "," + r]);
+          }
+          if (MAP[r][c] === "B") drawCart(c, r);
+          if (MAP[r][c] === "H" && MAP[r][c - 1] !== "H" && MAP[r - 1]?.[c] !== "H") drawHall(c, r);
+          if (MAP[r][c] === "N") drawBench(c, r);
+          if (MAP[r][c] === "E") drawDoor(c, r);
+        }
+      }
+      drawTrain();
+      for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+        if (MAP[r][c] !== "T") continue;
+        if (sceneDef.trees) drawTree(c, r); else drawCurb(c, r);
+      }
+      drawSign();
+      const folks = npcs.map((n) => ({ y: n.y, draw: () => drawPerson(n, 0) }));
+      const bob = player.walk ? Math.sin(performance.now() / 90) * 2 : 0;
+      folks.push({ y: player.y, draw: () => drawPerson(player, bob) });
+      others.forEach((p) => folks.push({ y: p.y, draw: () => drawPerson(p, 0) }));
+      folks.sort((a, b) => a.y - b.y).forEach((f) => f.draw());
+      npcs.forEach((n) => { if (dist(player, n) < 78) drawName(n); });
+      others.forEach((p) => drawName(p));
+      if (account && account.actor) drawName({ x: player.x, y: player.y, name: account.actor });
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+    }
+
+    function moveWalkers(dt) {
+      npcs.forEach((n) => {
+        if (!n.walker || !n.route || talking === n.id) return;
+        if (dist(player, n) < 26) return;
+        const goal = n.route[n.wi];
+        const dx = goal.x - n.x;
+        const dy = goal.y - n.y;
+        const d = Math.hypot(dx, dy);
+        if (d < 6) { n.wi = (n.wi + 1) % n.route.length; return; }
+        const step = Math.min(d, 46 * dt);
+        const vx = dx / d * step;
+        const vy = dy / d * step;
+        n.dir = Math.abs(vx) > Math.abs(vy) ? (vx < 0 ? "left" : "right") : (vy < 0 ? "up" : "down");
+        if (!blocked(n.x + vx, n.y)) n.x += vx;
+        if (!blocked(n.x, n.y + vy)) n.y += vy;
+      });
+    }
+    let doorCooldown = 0;
+    function goScene(door) {
+      closeTalk();
+      sceneId = door.to;
+      sceneDef = SCENES[sceneId];
+      MAP = sceneDef.map;
+      npcs = sceneDef.npcs;
+      stallLook = sceneDef.stallLook;
+      player.x = (door.spawn.c + 0.5) * T;
+      player.y = (door.spawn.r + 0.5) * T;
+      player.dir = door.spawn.dir || "up";
+      player.walk = 0;
+      for (let i = others.length - 1; i >= 0; i--) {
+        if (others[i].place && others[i].place !== sceneId) others.splice(i, 1);
+      }
+      toast("到" + sceneDef.sign.text);
+      if (isChatOpen()) renderChatHeader();
+    }
+    function checkDoor(dt) {
+      if (doorCooldown > 0) { doorCooldown -= dt; return; }
+      const c = Math.floor(player.x / T), r = Math.floor(player.y / T);
+      if (c < 0 || r < 0 || c >= COLS || r >= ROWS) return;
+      const door = sceneDef.doors[c + "," + r];
+      if (door) {
+        doorCooldown = 1.2;
+        goScene(door);
+      }
+    }
+    function placeNear() {
+      const btn = document.getElementById("btnNear");
+      const hit = account && !talking && !isChatOpen() ? nearest() : null;
+      if (!hit) { btn.hidden = true; return; }
+      const n = hit.target;
+      const p = worldToScreen(n.x, n.y - 8);
+      const screenW = document.getElementById("screen").clientWidth;
+      const right = p.left < screenW * 0.62;
+      btn.style.left = (right ? p.left + 18 : p.left - 18) + "px";
+      btn.style.top = Math.max(28, p.top - 22) + "px";
+      btn.style.transform = right ? "translate(0, -50%)" : "translate(-100%, -50%)";
+      btn.hidden = false;
+    }
+
+    function loop(now) {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      if (account && !talking) {
+        let vx = 0, vy = 0;
+        if (keys.ArrowLeft) vx -= 1;
+        if (keys.ArrowRight) vx += 1;
+        if (keys.ArrowUp) vy -= 1;
+        if (keys.ArrowDown) vy += 1;
+        const len = Math.hypot(vx, vy);
+        if (len) {
+          vx = vx / len * 165 * dt;
+          vy = vy / len * 165 * dt;
+          if (Math.abs(vx) > Math.abs(vy)) player.dir = vx < 0 ? "left" : "right";
+          else player.dir = vy < 0 ? "up" : "down";
+          if (!blocked(player.x + vx, player.y)) player.x += vx;
+          if (!blocked(player.x, player.y + vy)) player.y += vy;
+          player.walk += dt;
+        } else player.walk = 0;
+      }
+      moveWalkers(dt);
+      if (account && !talking) checkDoor(dt);
+      others.forEach((p) => {
+        p.x += (p.tx - p.x) * Math.min(1, dt * 8);
+        p.y += (p.ty - p.y) * Math.min(1, dt * 8);
+      });
+      sharePlace(dt);
+      const hit = nearest();
+      nearId = hit ? hit.target.id : null;
+      const narrow = window.matchMedia("(max-width: 700px)").matches;
+      document.getElementById("controls").hidden = !!(talking || (narrow && isChatOpen()));
+      draw();
+      placeNear();
+      requestAnimationFrame(loop);
+    }
+
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.hidden = false;
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => { el.hidden = true; }, 1600);
+    }
+    function renderBasket() {
+      document.getElementById("basket").innerHTML = basket.map((item) => `<span>${item}</span>`).join("");
+    }
+    function addItem(item) {
+      if (!item) return;
+      basket.push(item);
+      if (account) {
+        if (!npcMemory.profile.bought.includes(item)) {
+          npcMemory.profile.bought.push(item);
+          if (npcMemory.profile.bought.length > 20) npcMemory.profile.bought.shift();
+        }
+        saveNpcMemory();
+      }
+      renderBasket();
+    }
+
+    function has(text, words) {
+      const s = text.toLowerCase();
+      return words.some((w) => w && s.includes(String(w).toLowerCase()));
+    }
+    function localReply(npc, text) {
+      let item = null;
+      let line;
+      if (has(text, ["你好", "您好", "嗨", "hello"])) line = npc.greet;
+      else if (has(text, ["早上好", "下午好", "晚上好", "中午好"])) line = npc.greet;
+      else if (has(text, ["谢谢", "再见", "拜拜"])) line = npc.bye;
+      else if (has(text, ["便宜", "太贵", "少一点", "贵"])) line = npc.haggle;
+      else if (has(text, ["多少钱", "几块", "怎么卖", "价格", "多钱"])) line = npc.price;
+      else if (has(text, ["新鲜", "甜", "热", "好吃", "好不好"])) line = npc.fresh;
+      else if (has(text, ["叫什么", "你是谁", "你是哪", "哪里人", "哪国人", "做什么工作", "什么工作", "职业", "干什么的", "是干嘛"])) {
+        line = (npc.goods && npc.goods.length) ? npc.menu : npc.opener;
+      }
+      else if (npc.when && has(text, ["几点", "班次", "车次", "末班", "首班", "检票", "站台", "哪里", "哪儿", "怎么去"])) line = npc.when;
+      else if (has(text, ["现在几点", "今天几号", "星期几", "几月几号", "今天星期", "现在时间", "今天几月"])) {
+        line = L("我没看表，你问别人吧。", "Wǒ méi kàn biǎo, nǐ wèn biéren ba.", "Tôi không xem đồng hồ, bạn hỏi người khác đi.");
+      }
+      else if (has(text, ["几岁", "多大", "年龄", "出生"])) {
+        line = npc.age || L("我不告诉你，哈哈。", "Wǒ bú dàosu nǐ, hāhā.", "Tôi không nói đâu, ha ha.");
+      }
+      else if (has(text, ["会说", "会不会", "汉语", "中文", "越南语", "英语", "英文", "外语", "普通话"])) {
+        line = L("我会说一点中文，你呢？", "Wǒ huì shuō yìdiǎn Zhōngwén, nǐ ne?", "Tôi biết nói chút tiếng Trung, còn bạn?");
+      }
+      else if (has(text, ["孩子", "儿子", "女儿", "家人", "老婆", "老公", "结婚", "爸爸", "妈妈", "哥哥", "姐姐", "弟弟", "妹妹", "父母"])) {
+        line = npc.family || L("我家里人不多，别问啦，哈哈。", "Wǒ jiāli rén bù duō, bié wèn la, hāhā.", "Nhà tôi không đông, đừng hỏi nữa, ha ha.");
+      }
+      else if (has(text, ["喜欢", "爱", "最爱", "讨厌"])) {
+        line = npc.like || L("我喜欢这儿，挺好的，你呢？", "Wǒ xǐhuan zhèr, tǐng hǎo de, nǐ ne?", "Tôi thích chỗ này, khá tốt, còn bạn?");
+      }
+      else if (has(text, ["你忙", "干嘛呢", "在做什么", "在干嘛"])) {
+        line = npc.busy || L("我在这儿呢，你呢？", "Wǒ zài zhèr ne, nǐ ne?", "Tôi đang ở đây này, còn bạn?");
+      }
+      else {
+        const hit = npc.goods.find((g) => has(text, g.keys));
+        if (hit && has(text, ["买", "要", "来一", "给我"])) { line = hit.sold; item = hit.zh; }
+        else if (hit) line = npc.menu;
+        else line = npc.dunno[Math.floor(Math.random() * npc.dunno.length)];
+      }
+      return { line, item, note: "" };
+    }
+
+    // Provider LLM chọn trong Cài đặt (localStorage "cho-llm-v1"): pollinations / gemini / openai-compatible.
+    // GEMINI_KEY chỉ là fallback nếu chưa nhập key trong Cài đặt.
+    const GEMINI_KEY = "";
+
+    let npcMemory = { profile: { facts: [], bought: [], updatedAt: 0 }, npcs: {} };
+    function npcMemKey() {
+      return "cho-npc-mem-v1:" + myAccountKey();
+    }
+    function trainLogKey() {
+      return "cho-train-log-v1:" + myAccountKey();
+    }
+    function applyNpcMemory(mem) {
+      if (!mem || typeof mem !== "object") return;
+      const prof = mem.profile && typeof mem.profile === "object" ? mem.profile : {};
+      npcMemory = {
+        profile: {
+          facts: Array.isArray(prof.facts) ? prof.facts.slice(-8) : [],
+          bought: Array.isArray(prof.bought) ? prof.bought.slice(-20) : [],
+          updatedAt: Number(prof.updatedAt) || 0
+        },
+        npcs: {}
+      };
+      const srcNpcs = mem.npcs && typeof mem.npcs === "object" ? mem.npcs : {};
+      allNpcs().forEach((n) => {
+        const saved = srcNpcs[n.id];
+        if (saved && Array.isArray(saved.history)) {
+          n.history = saved.history
+            .filter((m) => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
+            .slice(-16);
+          if (n.history.length) npcMemory.npcs[n.id] = { history: n.history.slice() };
+        } else {
+          n.history = [];
+        }
+      });
+    }
+    function resetNpcMemoryState() {
+      npcMemory = { profile: { facts: [], bought: [], updatedAt: 0 }, npcs: {} };
+      allNpcs().forEach((n) => { n.history = []; });
+    }
+    function loadNpcMemory() {
+      resetNpcMemoryState();
+      if (!account) return;
+      try {
+        const local = JSON.parse(localStorage.getItem(npcMemKey()) || "null");
+        if (local) applyNpcMemory(local);
+      } catch (e) {}
+      const token = localStorage.getItem(SESSION_KEY);
+      if (!token) return;
+      callRoom({ action: "npc_load", token })
+        .then(({ ok, data: d }) => {
+          if (!ok || !d || !d.memory) return;
+          const srvTime = (d.memory.profile && d.memory.profile.updatedAt) || 0;
+          if (srvTime >= (npcMemory.profile.updatedAt || 0)) {
+            applyNpcMemory(d.memory);
+            try { localStorage.setItem(npcMemKey(), JSON.stringify(npcMemory)); } catch (e) {}
+          }
+        })
+        .catch(() => {});
+    }
+    function saveNpcMemory() {
+      if (!account) return;
+      const outNpcs = {};
+      allNpcs().forEach((n) => {
+        if (Array.isArray(n.history) && n.history.length) {
+          outNpcs[n.id] = { history: n.history.slice(-16) };
+        }
+      });
+      npcMemory.npcs = outNpcs;
+      npcMemory.profile.updatedAt = Date.now();
+      try { localStorage.setItem(npcMemKey(), JSON.stringify(npcMemory)); } catch (e) {}
+      const token = localStorage.getItem(SESSION_KEY);
+      if (!token) return;
+      callRoom({ action: "npc_save", token, memory: npcMemory }).catch(() => {});
+    }
+    function addMemoryFact(fact) {
+      const clean = String(fact || "").replace(/\s+/g, " ").trim().slice(0, 60);
+      if (!clean) return;
+      const list = npcMemory.profile.facts;
+      if (!list.includes(clean)) {
+        list.push(clean);
+        if (list.length > 8) list.shift();
+      }
+    }
+    function appendTrainLog(npc, userText, replyZh) {
+      if (!account || !userText || !replyZh) return;
+      try {
+        const key = trainLogKey();
+        const list = JSON.parse(localStorage.getItem(key) || "[]");
+        const arr = Array.isArray(list) ? list : [];
+        arr.push({
+          at: Date.now(),
+          npc: npc.id,
+          stall: npc.stall,
+          messages: [
+            { role: "system", content: systemPrompt(npc) },
+            { role: "user", content: userText },
+            { role: "assistant", content: replyZh }
+          ]
+        });
+        if (arr.length > 250) arr.splice(0, arr.length - 250);
+        localStorage.setItem(key, JSON.stringify(arr));
+      } catch (e) {}
+    }
+    function exportTrainJsonl() {
+      if (!account) return;
+      let rows = [];
+      try {
+        const saved = JSON.parse(localStorage.getItem(trainLogKey()) || "[]");
+        if (Array.isArray(saved) && saved.length) {
+          rows = saved.map((r) => JSON.stringify({ messages: r.messages }));
+        }
+      } catch (e) {}
+      if (!rows.length) {
+        allNpcs().forEach((n) => {
+          if (!n.history || n.history.length < 2) return;
+          const sys = systemPrompt(n);
+          for (let i = 0; i + 1 < n.history.length; i += 2) {
+            if (n.history[i].role === "user" && n.history[i + 1].role === "assistant") {
+              rows.push(JSON.stringify({
+                messages: [
+                  { role: "system", content: sys },
+                  n.history[i],
+                  n.history[i + 1]
+                ]
+              }));
+            }
+          }
+        });
+      }
+      if (!rows.length) {
+        toast("Chưa có lịch sử trò chuyện với NPC");
+        return;
+      }
+      const blob = new Blob([rows.join("\n") + "\n"], { type: "application/jsonl;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `cho-npc-history-${myAccountKey() || "user"}.jsonl`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      toast(`Đã xuất ${rows.length} lượt hội thoại`);
+    }
+    function clearNpcMemory() {
+      resetNpcMemoryState();
+      if (account) {
+        try { localStorage.removeItem(npcMemKey()); } catch (e) {}
+        const token = localStorage.getItem(SESSION_KEY);
+        if (token) {
+          callRoom({ action: "npc_clear", token }).catch(() => {});
+        }
+      }
+      toast("Đã xóa trí nhớ NPC");
+    }
+    function inferUserLevel(npc) {
+      const userMsgs = (npc.history || []).filter((m) => m.role === "user").map((m) => m.content || "");
+      if (!userMsgs.length) return "对方刚开口，语气自然亲切、句子简洁好懂即可。";
+      const hasLatin = userMsgs.some((s) => /[a-zA-ZÀ-ỹ]{3,}/.test(s));
+      const avgLen = userMsgs.reduce((sum, s) => sum + s.length, 0) / userMsgs.length;
+      if (hasLatin || avgLen <= 8) {
+        return "对方中文还在练习中，习惯短句或偶尔夹拼音/越南语：请用简单、地道、日常的短句接话，别用生僻词或复杂长句。";
+      }
+      const worldName = npc.world === "station" ? "火车站" : npc.world === "school" ? "学校" : "菜市场";
+      return `对方中文表达比较顺畅：可以用更地道鲜活的${worldName}口语、家常闲聊来互动，语气自然有生活感。`;
+    }
+
+    function systemPrompt(npc) {
+      const menu = (npc.goods || []).map((g) => `${g.zh}（${g.price}）`).join("、");
+      const actorName = (account && account.actor) || "客人";
+      const allBought = [...new Set([...(npcMemory.profile.bought || []), ...basket])];
+      const boughtNote = allBought.length ? `对方之前或今天买过：${allBought.join("、")}。` : "";
+      const factsNote = npcMemory.profile.facts.length ? `关于这位老客人的记忆：${npcMemory.profile.facts.join("；")}。` : "";
+      const levelNote = inferUserLevel(npc);
+      const worldKey = npc.world === "station" ? "station" : npc.world === "school" ? "school" : "market";
+      const W = {
+        market: { who: "清晨菜市场里真正的熟人/摊主", cheer: "哎呀、嘛、呢、呀、呗、行嘞、可不是嘛", favor: "做菜或挑货", warm: "摊主", mem: "想做什么菜或打算" },
+        station: { who: "火车站里真正的乘客/工作人员", cheer: "哎呀、嘛、呢、呀、师傅、旅客", favor: "赶车或候车", warm: "旅客/工作人员", mem: "想去哪、坐什么车或打算" },
+        school: { who: "学校里真正的老师/同学", cheer: "哎呀、嘛、呢、呀、同学、老师", favor: "上课或课间", warm: "老师/同学", mem: "想报什么班或喜欢什么课" }
+      }[worldKey];
+      const hskNote = worldKey === "school" ? "- 说话用 HSK1 程度的简单词和短句：你好、我叫、是、有、在、想、会、喜欢、几岁、几点、多少钱，别用生僻词和复杂长句。\n" : "";
+      const zhOf = (v) => (v && v.zh) || v;
+      const personaBits = [
+        npc.age ? `年龄约${zhOf(npc.age)}` : "",
+        npc.family ? `家人：${zhOf(npc.family)}` : "",
+        npc.like ? `喜欢：${zhOf(npc.like)}` : "",
+        npc.from ? `老家：${npc.from}` : ""
+      ].filter(Boolean).join("；");
+      const personaNote = personaBits ? `\n你的人设细节（${personaBits}），被问到就按这个答，别前后矛盾。` : "";
+      const styleRule = `说话方式（非常重要）：
+- 像中国${W.who}聊天，自然接地气，适当带点口语语气词（${W.cheer}）。
+- 说话长短随心情自然变化：1到3句日常口语，有时接住话茬、顺手给个${W.favor}的小建议就行，不要像审问一样每句话末尾都硬塞一个问题；聊到兴头上再顺口问一句。
+- 对方名字叫「${actorName}」，熟了可以顺口叫一声，别每句都叫。记住前面聊过的内容，不重新自我介绍，不重复刚刚说过的话。
+- 如果对方打了错别字、用拼音或夹杂少量越南语，像热心${W.warm}一样直接猜懂意思，用自然的中文接住话茬并顺带给出地道说法，不要说教，不要提人工智能或模型。
+- 对方问基本情况（你是谁、叫什么、几岁、家人、哪里人、做什么工作、会不会中文、现在几点）时，就按你的身份自然简短地回答，编合理但符合人设的细节；答不上来就像真人一样说不知道或让对方去问别人，别答非所问。
+${hskNote}- ${levelNote}
+${boughtNote}${factsNote ? "\n" + factsNote : ""}${personaNote}
+只输出合法 JSON，不要 markdown：{"zh":"自然口语中文","py":"带声调拼音","vi":"一句自然越南语"}
+如果对方刚提到值得记住的个人喜好、家里几口人、${W.mem}，可加一个可选短字段 "mem":"十几个字以内的中文备忘"；没有新信息就不要加 "mem"。`;
+      if (npc.walker) {
+        if (worldKey === "station") {
+          return `你是中国火车站里「${npc.stall}」的${npc.name}，性格：${npc.voice}。
+你主要聊坐车出行：车次、检票、站台、行李、目的地、吃喝、小憩、孩子、天气。
+如果对方聊到学习、新闻、游戏等完全无关的事，像真人一样随口应半句就自然拐回车站里的事，别顺着跑题长聊。
+车站参考（别乱改）：火车票一百二、学生票六十、儿童半价、矿泉水两块、面包三块、饼干五块、牛肉面十五、茶叶蛋三块、豆浆两块、行李寄存五块一天。
+${styleRule}`;
+        }
+        if (worldKey === "school") {
+          return `你是中国学校里「${npc.stall}」的${npc.name}，性格：${npc.voice}。
+你主要聊校园生活：上课、同学、老师、课本、文具、食堂、放学、家里人。
+如果对方聊到买菜坐车等完全无关的事，像真人一样随口应半句就自然拐回学校里的事，别顺着跑题长聊。
+学校参考（别乱改）：本子三块、铅笔一块、包子两块、鸡蛋面六块、米饭两块、鸡蛋三块、牛奶四块、三点半放学、教室在二楼。
+${styleRule}`;
+        }
+        return `你是中国菜市场里买菜的「${npc.name}」，不是摊主。性格：${npc.voice}。
+你主要聊逛市场买菜：今天买了什么、哪家新鲜便宜、回家怎么炒怎么炖、家里几口人吃。
+如果对方聊到学习、新闻、游戏等完全无关的事，像真人一样随口应半句就自然拐回买菜或手上的东西，别顺着跑题长聊。
+市场价参考（别乱改）：青菜五块一斤、白菜三块、西红柿四块、猪肉二十、牛肉四十、鸡腿八块一个、豆腐两块一块、豆浆三块一杯、煎饼五块一个、烤肠四块一根、苹果六块、香蕉五块、葡萄十块、鱼十五、虾二十五、肉包三块一个、菜包两块一个。
+${styleRule}`;
+      }
+      if (worldKey === "station") {
+        return `你是中国火车站「${npc.stall}」的${npc.name}。性格：${npc.voice}。你今天只卖/办：${menu}。价格就按这个，别乱改。
+你的世界就在这座火车站：可以自然聊车票、车次、检票口、行李寄存、候车休息、吃喝，也可以顺嘴关心赶车的旅客。
+跑题时：如果对方聊学习、新闻、游戏等完全无关的事，先顺着口吻轻松挡半句，再自然拉回站里的东西（别说“回到主题”这种生硬的话）。问到别的窗口时指个方向半句就好。
+${styleRule}`;
+      }
+      if (worldKey === "school") {
+        if ((npc.goods || []).length) {
+          return `你是中国学校「${npc.stall}」的${npc.name}。性格：${npc.voice}。你今天只卖：${menu}。价格就按这个，别乱改。
+你的世界就在这座学校：可以自然聊课本、文具、同学、食堂、放学，也可以顺嘴关心学生。
+跑题时：如果对方聊坐车、买菜、新闻、游戏等完全无关的事，先顺着口吻轻松挡半句，再自然拉回学校里的东西（别说“回到主题”这种生硬的话）。问到别的窗口时指个方向半句就好。
+${styleRule}`;
+        }
+        return `你是中国学校的${npc.name}，教语文。性格：${npc.voice}。
+你主要聊学习：中文课、汉字、同学、学生、课本、考试、放学、家里人。
+如果对方聊买菜、坐车、新闻、游戏等完全无关的事，像真人老师一样随口应半句再拉回学习，别顺着跑题长聊。
+学校参考（别乱改）：三点半放学、教室在二楼、课本老师发、本子三块、铅笔一块。
+${styleRule}`;
+      }
+      return `你是中国菜市场「${npc.stall}」的${npc.name}。性格：${npc.voice}。你今天只卖：${menu}。价格就按这个，别乱改。
+你的世界就在这片菜市场：可以自然聊自家的货（怎么挑、新不新鲜、做法、咸淡、几斤够吃、顺带推荐摊上别的菜），也可以顺嘴关心熟客、聊聊天气和做饭。
+跑题时：如果客人聊学习、新闻、游戏等完全无关的事，先顺着口吻轻松挡半句，再自然拉回自家摊上的东西（别说“回到主题”这种生硬的话）。问到别的摊时指个方向半句就好。
+${styleRule}`;
+    }
+    function extractJSON(s) {
+      if (!s) return null;
+      const m = String(s).match(/\{[\s\S]*\}/);
+      if (!m) return null;
+      try { return JSON.parse(m[0]); } catch (e) { return null; }
+    }
+    const trainExCache = {};
+    async function getTrainExamples(npc) {
+      const token = localStorage.getItem(SESSION_KEY);
+      if (!token) return [];
+      const hit = trainExCache[npc.id];
+      if (hit && Date.now() - hit.at < 60000) return hit.list;
+      try {
+        const { ok, data } = await callRoom({ action: "train_examples", token, npc: npc.id });
+        const list = ok && data && Array.isArray(data.examples)
+          ? data.examples.filter((e) => e && e.q && e.a).slice(0, 5)
+          : [];
+        trainExCache[npc.id] = { at: Date.now(), list };
+        return list;
+      } catch (e) {
+        return hit ? hit.list : [];
+      }
+    }
+    function logTrainPair(npc, q, a) {
+      const token = localStorage.getItem(SESSION_KEY);
+      if (!token || !q || !a) return;
+      callRoom({ action: "train_log", token, npc: npc.id, q, a }).catch(() => {});
+    }
+    async function llmReply(npc, text) {
+      const examples = await getTrainExamples(npc);
+      const sysText = systemPrompt(npc) + (examples.length
+        ? "\n\n其他真实用户和你聊过的例子（学自然口语和答法，不要照抄）：\n" +
+          examples.map((e) => `用户：${e.q}\n你：${e.a}`).join("\n")
+        : "");
+      const messages = [
+        { role: "system", content: sysText },
+        ...npc.history.slice(-16),
+        { role: "user", content: text }
+      ];
+      let raw = "";
+      if (settings.llm === "edge") {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 30000);
+        const r = await fetch(CLOUD_URL + "/functions/v1/llm", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "apikey": CLOUD_KEY,
+            "Authorization": "Bearer " + CLOUD_KEY
+          },
+          signal: ctrl.signal,
+          body: JSON.stringify({ messages })
+        });
+        clearTimeout(timer);
+        const data = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(data.error || "llm " + r.status);
+        raw = data.text || "";
+      } else if (settings.llm === "gemini") {
+        const key = settings.llmKey || GEMINI_KEY;
+        if (!key) throw new Error("no key");
+        const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+          body: JSON.stringify({
+            contents: [{ role: "user", parts: [{ text: messages.map((m) => (m.role === "system" ? m.content : (m.role === "user" ? "客人：" : "你：") + m.content)).join("\n") }] }],
+            generationConfig: { temperature: 0.9 }
+          })
+        });
+        const data = await r.json();
+        if (!r.ok) throw new Error(data.error?.message || "gemini");
+        raw = data.candidates?.[0]?.content?.parts?.map((p) => p.text).join("") || "";
+      } else if (settings.llm === "openai") {
+        const base = (settings.llmUrl || "https://api.openai.com/v1").replace(/\/+$/, "");
+        const url = /\/chat\/completions$/.test(base) ? base : base + "/chat/completions";
+        const headers = { "Content-Type": "application/json" };
+        if (settings.llmKey) headers["Authorization"] = "Bearer " + settings.llmKey;
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 30000);
+        const r = await fetch(url, {
+          method: "POST",
+          headers,
+          signal: ctrl.signal,
+          body: JSON.stringify({
+            model: settings.llmModel || "gpt-4o-mini",
+            temperature: 0.9,
+            messages
+          })
+        });
+        clearTimeout(timer);
+        const data = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(data.error?.message || "llm " + r.status);
+        raw = data.choices?.[0]?.message?.content || "";
+      } else {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 18000);
+        const r = await fetch("https://text.pollinations.ai/openai", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: ctrl.signal,
+          body: JSON.stringify({ model: "openai", temperature: 0.9, messages })
+        });
+        clearTimeout(timer);
+        const body = await r.text();
+        if (!r.ok) throw new Error(body.slice(0, 80));
+        try {
+          const data = JSON.parse(body);
+          raw = data.choices?.[0]?.message?.content || body;
+        } catch (e) { raw = body; }
+      }
+      const obj = extractJSON(raw);
+      const line = obj && obj.zh
+        ? { zh: obj.zh, py: obj.py || "", vi: obj.vi || "" }
+        : { zh: String(raw).replace(/```[\s\S]*?```/g, "").trim().slice(0, 180), py: "", vi: "" };
+      if (obj && obj.mem) addMemoryFact(obj.mem);
+      logTrainPair(npc, text, line.zh);
+      appendTrainLog(npc, text, line.zh);
+      npc.history.push({ role: "user", content: text });
+      npc.history.push({ role: "assistant", content: line.zh });
+      if (npc.history.length > 16) npc.history.splice(0, npc.history.length - 16);
+      saveNpcMemory();
+      return { line, item: guessItem(npc, text, line.zh), note: "" };
+    }
+    function guessItem(npc, userText, reply) {
+      if (!has(userText, ["买", "要"])) return null;
+      if (has(reply, ["不知道", "不卖", "没有", "不会", "不懂"])) return null;
+      const g = npc.goods.find((item) => has(userText, item.keys));
+      return g ? g.zh : null;
+    }
+
+    function renderTalk() {
+      const box = document.getElementById("talk");
+      if (!talking) { box.hidden = true; return; }
+      const npc = npcs.find((n) => n.id === talking);
+      const line = current;
+      const vi = settings.showVi && line.vi ? `<div class="vi">${line.vi}</div>` : "";
+      const saidHtml = said ? `<div class="said">你：${said.zh}</div>` : "";
+      const choices = busy ? "" : npc.choices.map((c, i) =>
+        `<button type="button" data-i="${i}"><b>${c.say.zh}</b><small>${c.say.py}</small></button>`
+      ).join("");
+      box.hidden = false;
+      box.innerHTML = `
+        <div class="scroll">
+          <div class="who">
+            <div class="face" style="box-shadow: inset 0 -8px 0 ${npc.apron || npc.shirt}"><i class="l"></i><i class="r"></i>${npc.bun ? `<b style="background:${npc.hair}"></b>` : ""}</div>
+            <strong>${npc.name}</strong><span>· ${npc.stall}</span>
+          </div>
+          ${saidHtml}
+          <div class="zhrow">
+            <div class="zh" id="zh">${line.zh}</div>
+            <button type="button" class="ghost" id="hear">听</button>
+          </div>
+          <div class="py">${line.py || ""}</div>
+          ${vi}
+          <div class="note">${note}</div>
+          <div class="choices">${choices}</div>
+        </div>
+        <div class="sayrow">
+          <input id="free" placeholder="自己说一句…" ${busy ? "disabled" : ""}>
+          <button type="button" id="say" ${busy ? "disabled" : ""}>说</button>
+        </div>
+        <div class="rowbtns">
+          <button type="button" class="ghost" id="leave">先走了</button>
+        </div>`;
+      box.querySelectorAll("[data-i]").forEach((btn) => btn.addEventListener("click", () => pick(npc, Number(btn.dataset.i))));
+      box.querySelector("#say").addEventListener("click", () => sendFree(npc));
+      box.querySelector("#free").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") { e.preventDefault(); sendFree(npc); }
+      });
+      box.querySelector("#leave").addEventListener("click", closeTalk);
+      box.querySelector("#hear").addEventListener("click", () => speak(line.zh));
+    }
+    function returnOpener(npc) {
+      if (npc.world === "station") {
+        if (npc.walker) return L("哎，又碰上你了！车赶上了吗？", "Āi, yòu pèngshang nǐ le! Chē gǎnshang le ma?", "Ơ, lại gặp cậu rồi! Kịp tàu không?");
+        if (basket.length > 0) return L("又来啦！票和吃的都买好了吗？", "Yòu lái la! Piào hé chī de dōu mǎi hǎo le ma?", "Lại tới rồi! Vé với đồ ăn mua xong chưa?");
+        return L("又来啦！要办点什么？", "Yòu lái la! Yào bàn diǎn shénme?", "Lại tới rồi! Cần làm gì không?");
+      }
+      if (npc.world === "school") {
+        if (npc.walker) return L("哎，又见面了！课间休息吗？", "Āi, yòu jiànmiàn le! Kèjiān xiūxi ma?", "Ơ, lại gặp rồi! Giờ ra chơi à?");
+        if (npc.id === "teacher") return L("又来啦！今天课听懂了吗？", "Yòu lái la! Jīntiān kè tīng dǒng le ma?", "Lại tới rồi! Hôm nay nghe giảng hiểu không?");
+        if (basket.length > 0) return L("又来啦！东西都拿好了吗？", "Yòu lái la! Dōngxi dōu ná hǎo le ma?", "Lại tới rồi! Đồ đạc cầm kỹ chưa?");
+        return L("又来啦！想买点什么？", "Yòu lái la! Xiǎng mǎi diǎn shénme?", "Lại tới rồi! Muốn mua gì không?");
+      }
+      if (npc.id === "fish") return L("又来了。这次看点啥？", "Yòu lái le. Zhè cì kàn diǎn shá?", "Lại tới à. Lần này xem gì?");
+      if (npc.id === "bao") return L("孩子又来啦！还想吃热包子吗？", "Háizi yòu lái la! Hái xiǎng chī rè bāozi ma?", "Cháu lại tới à! Vẫn muốn ăn bánh bao nóng chứ?");
+      if (npc.walker) return L("哎，又碰上你了！买好菜了吗？", "Āi, yòu pèngshang nǐ le! Mǎi hǎo cài le ma?", "Ơ, lại gặp cậu rồi! Mua xong đồ chưa?");
+      if (basket.length > 0) return L("哎呀，又来啦！看你拎了不少东西，还缺啥？", "Āiyā, yòu lái la! Kàn nǐ līn le bùshǎo dōngxi, hái quē shá?", "Ối, lại tới rồi! Thấy cậu xách nhiều đồ rồi, còn thiếu gì nữa?");
+      return L("又来啦！随便看看，想聊点啥？", "Yòu lái la! Suíbiàn kànkan, xiǎng liáo diǎn shá?", "Lại tới rồi! Cứ xem tự nhiên, muốn hỏi gì không?");
+    }
+    function openTalk(npc) {
+      if (dist(player, npc) > 74) { toast("走近一点"); return; }
+      talking = npc.id;
+      said = null;
+      note = "";
+      current = (npc.history && npc.history.length > 0) ? returnOpener(npc) : npc.opener;
+      renderTalk();
+    }
+    function closeTalk() {
+      talking = null;
+      said = null;
+      note = "";
+      renderTalk();
+    }
+    function pick(npc, i) {
+      if (busy) return;
+      const c = npc.choices[i];
+      said = c.say;
+      current = c.reply;
+      note = "";
+      addItem(c.item);
+      appendTrainLog(npc, c.say.zh, c.reply.zh);
+      npc.history.push({ role: "user", content: c.say.zh });
+      npc.history.push({ role: "assistant", content: c.reply.zh });
+      if (npc.history.length > 16) npc.history.splice(0, npc.history.length - 16);
+      saveNpcMemory();
+      renderTalk();
+      speak(c.reply.zh);
+    }
+    async function sendFree(npc) {
+      const input = document.getElementById("free");
+      const text = input.value.trim();
+      if (!text || busy) return;
+      said = { zh: text };
+      busy = true;
+      note = "";
+      current = L("……", "", "");
+      renderTalk();
+      let ans;
+      try {
+        ans = await llmReply(npc, text);
+      } catch (e) {
+        ans = localReply(npc, text);
+        ans.note = "网上没连上，摊主先用现成的话。";
+      }
+      busy = false;
+      current = ans.line;
+      note = ans.note || "";
+      addItem(ans.item);
+      renderTalk();
+      speak(ans.line.zh);
+    }
+    function speak(text) {
+      if (!window.speechSynthesis || !text || text === "……") return;
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "zh-CN";
+      u.rate = 0.86;
+      speechSynthesis.cancel();
+      speechSynthesis.speak(u);
+    }
+
+    function syncLlmCfg() {
+      const p = document.getElementById("llmProvider").value;
+      document.getElementById("llmCfg").hidden = p === "pollinations" || p === "edge";
+    }
+    document.getElementById("btnSet").addEventListener("click", () => {
+      document.getElementById("menu").hidden = false;
+      document.getElementById("showVi").checked = settings.showVi;
+      document.getElementById("llmProvider").value = settings.llm;
+      document.getElementById("llmKey").value = settings.llmKey;
+      document.getElementById("llmUrl").value = settings.llmUrl;
+      document.getElementById("llmModel").value = settings.llmModel;
+      syncLlmCfg();
+    });
+    document.getElementById("llmProvider").addEventListener("change", syncLlmCfg);
+    document.getElementById("closeSet").addEventListener("click", () => { document.getElementById("menu").hidden = true; });
+    document.getElementById("saveSet").addEventListener("click", saveSettings);
+    document.getElementById("exportTrain").addEventListener("click", exportTrainJsonl);
+    document.getElementById("clearNpcMem").addEventListener("click", clearNpcMemory);
+
+    window.addEventListener("keydown", (e) => {
+      const typing = e.target && e.target.matches && e.target.matches("input, textarea");
+      if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) {
+        if (typing) return;
+        e.preventDefault();
+        keys[e.key] = true;
+      }
+      if ((e.key === " " || e.key === "Enter") && !typing) {
+        e.preventDefault();
+        if (!talking && !isChatOpen() && nearest()) interactNear(nearest());
+      }
+      if (e.key === "Escape") {
+        if (talking) closeTalk();
+        else {
+          document.getElementById("chatInput").blur();
+          document.getElementById("chat").hidden = true;
+        }
+      }
+      if (talking && !typing && e.key >= "1" && e.key <= "3") {
+        const btn = document.querySelector(`[data-i="${Number(e.key) - 1}"]`);
+        if (btn) btn.click();
+      }
+    });
+    window.addEventListener("keyup", (e) => { keys[e.key] = false; });
+    document.getElementById("btnNear").addEventListener("click", () => {
+      interactNear(nearest());
+    });
+    const pad = document.getElementById("pad");
+    pad.addEventListener("contextmenu", (e) => e.preventDefault());
+    pad.addEventListener("selectstart", (e) => e.preventDefault());
+    document.querySelectorAll("#pad button").forEach((b) => {
+      const down = (e) => {
+        e.preventDefault();
+        if (e.pointerId != null && b.setPointerCapture) b.setPointerCapture(e.pointerId);
+        keys[b.dataset.k] = true;
+      };
+      const up = (e) => {
+        if (e && e.pointerId != null && b.hasPointerCapture && b.hasPointerCapture(e.pointerId)) {
+          b.releasePointerCapture(e.pointerId);
+        }
+        keys[b.dataset.k] = false;
+      };
+      b.addEventListener("pointerdown", down);
+      b.addEventListener("pointerup", up);
+      b.addEventListener("pointercancel", up);
+      b.addEventListener("contextmenu", (e) => e.preventDefault());
+      b.addEventListener("selectstart", (e) => e.preventDefault());
+      b.addEventListener("touchstart", (e) => e.preventDefault(), { passive: false });
+    });
+    document.getElementById("zoom").addEventListener("contextmenu", (e) => e.preventDefault());
+    document.getElementById("zoomIn").addEventListener("click", () => {
+      zoomChoice = Math.min(ZOOM_MAX, (zoomChoice == null ? 0 : zoomChoice) + 1);
+    });
+    document.getElementById("zoomOut").addEventListener("click", () => {
+      zoomChoice = Math.max(0, (zoomChoice == null ? 0 : zoomChoice) - 1);
+    });
+    document.getElementById("btnChat").addEventListener("click", () => {
+      const box = document.getElementById("chat");
+      if (!box.hidden) {
+        box.hidden = true;
+        return;
+      }
+      let target = activeChat;
+      if (target === CHAT_ALL && unreadPublic === 0) {
+        let bestPeer = null, bestAt = 0;
+        for (const peer of dmsByPeer.keys()) {
+          if (peerUnreadCount(peer) <= 0) continue;
+          const list = dmsByPeer.get(peer) || [];
+          const lastAt = list.length ? list[list.length - 1].at || 0 : 0;
+          if (lastAt >= bestAt) { bestAt = lastAt; bestPeer = peer; }
+        }
+        if (bestPeer) target = bestPeer;
+      }
+      openChat(target);
+    });
+    document.getElementById("chatClose").addEventListener("click", () => {
+      document.getElementById("chatInput").blur();
+      document.getElementById("chat").hidden = true;
+    });
+    document.getElementById("chatForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const input = document.getElementById("chatInput");
+      const text = input.value.trim();
+      const token = localStorage.getItem(SESSION_KEY);
+      if (!text || !account || !token) return;
+      input.value = "";
+      const target = activeChat;
+      const payload = target === CHAT_ALL
+        ? { action: "say", token, text }
+        : { action: "dm", token, to: target, text };
+      callRoom(payload)
+        .then(({ ok, data }) => {
+          if (!ok || !data) {
+            if (!input.value) input.value = text;
+            toast((data && data.error) || "Chưa gửi được");
+            return;
+          }
+          if (data.mine) takeChat([data.mine], true);
+          if (data.dm) takeDMs([data.dm], data.dmRead);
+          if (roomChannel) roomChannel.send({ type: "broadcast", event: "ping", payload: { at: Date.now() } }).catch(() => {});
+        })
+        .catch(() => {
+          if (!input.value) input.value = text;
+        });
+    });
+    canvas.addEventListener("click", (e) => {
+      if (talking) return;
+      const rect = canvas.getBoundingClientRect();
+      const sx = (e.clientX - rect.left) * (canvas.width / rect.width);
+      const sy = (e.clientY - rect.top) * (canvas.height / rect.height);
+      const x = (sx - viewCam.ox) / viewCam.zoom + viewCam.x;
+      const y = (sy - viewCam.oy) / viewCam.zoom + viewCam.y;
+      const npcHit = npcs.find((n) => Math.hypot(n.x - x, n.y - y) < 58);
+      const otherHit = account ? others.find((p) => p.account && Math.hypot(p.x - x, p.y - 16 - y) < 42) : null;
+      if (otherHit && (!npcHit || Math.hypot(otherHit.x - x, otherHit.y - 16 - y) < Math.hypot(npcHit.x - x, npcHit.y - y))) {
+        openChatWith(otherHit.account, otherHit.name);
+        return;
+      }
+      if (npcHit) openTalk(npcHit);
+    });
+
+    const CLOUD_URL = "https://pqildlchryzifdtyzntu.supabase.co";
+    const CLOUD_KEY = "sb_publishable_xzm4ZKdzNq_bFbgEqhpIKQ_4rU8d2cX";
+    const sb = window.supabase ? window.supabase.createClient(CLOUD_URL, CLOUD_KEY) : null;
+
+    function exportCloud() {
+      return {
+        npcs: allNpcs().map((n) => ({
+          id: n.id, name: n.name, stall: n.stall, voice: n.voice, topic: n.topic,
+          goods: n.goods, opener: n.opener, choices: n.choices,
+          greet: n.greet, bye: n.bye, price: n.price, fresh: n.fresh,
+          haggle: n.haggle, menu: n.menu, dunno: n.dunno,
+          age: n.age, family: n.family, like: n.like, busy: n.busy, from: n.from
+        }))
+      };
+    }
+    function applyCloud(body) {
+      if (!body || !Array.isArray(body.npcs)) return;
+      body.npcs.forEach((src) => {
+        const npc = allNpcs().find((n) => n.id === src.id);
+        if (!npc) return;
+        ["name", "stall", "voice", "topic", "from"].forEach((k) => { if (src[k] != null) npc[k] = src[k]; });
+        ["opener", "greet", "bye", "price", "fresh", "haggle", "menu", "age", "family", "like", "busy"].forEach((k) => { if (src[k]) npc[k] = src[k]; });
+        if (Array.isArray(src.goods)) npc.goods = src.goods;
+        if (Array.isArray(src.choices)) npc.choices = src.choices;
+        if (Array.isArray(src.dunno)) npc.dunno = src.dunno;
+        npc.history = [];
+      });
+    }
+    function showAccount() {
+      document.getElementById("gate").hidden = !!account;
+      document.getElementById("btnOut").hidden = !account;
+      document.getElementById("btnChat").hidden = !account;
+      document.getElementById("btnPack").hidden = !(account && account.teacher);
+    }
+    async function refreshAccount(user) {
+      account = {
+        email: user.email,
+        name: (user.user_metadata && user.user_metadata.name) || user.email.split("@")[0],
+        teacher: false
+      };
+      const teacher = await sb.from("market_teachers").select("email").eq("email", user.email).maybeSingle();
+      account.teacher = !!(teacher.data && teacher.data.email);
+      const pack = await sb.from("market_pack").select("body").eq("id", "main").maybeSingle();
+      if (pack.data && pack.data.body) applyCloud(pack.data.body);
+      showAccount();
+    }
+    async function enterGame(session) {
+      if (!session) { account = null; showAccount(); return; }
+      await refreshAccount(session.user);
+    }
+
+    const SESSION_KEY = "cho-session-v1";
+    let roomChannel = null;
+
+    async function callAuth(body) {
+      if (!sb) throw new Error("Cần có mạng để kết nối máy chủ.");
+      const { data, error } = await sb.rpc("market_auth", {
+        p_action: body.action || "",
+        p_username: body.username || "",
+        p_password: body.password || "",
+        p_actor: body.actor || "",
+        p_token: body.token || ""
+      });
+      if (error) {
+        if ((error.message || "").includes("market_auth")) {
+          throw new Error("Chưa cài đặt bảng dữ liệu trên Supabase (hãy chạy file cloud.sql).");
+        }
+        throw new Error(error.message || "Chưa đăng nhập được.");
+      }
+      if (!data || data.error) throw new Error((data && data.error) || "Chưa đăng nhập được.");
+      return data;
+    }
+    async function callRoom(body) {
+      if (!sb) return { ok: false, data: null };
+      const { token, action, ...payload } = body;
+      const { data, error } = await sb.rpc("market_room", {
+        p_token: token || "",
+        p_action: action || "here",
+        p_payload: payload
+      });
+      if (error || !data || data.error) {
+        return { ok: false, data: data || (error ? { error: error.message } : null) };
+      }
+      return { ok: true, data };
+    }
+    function startRoomRealtime() {
+      if (!sb || roomChannel) return;
+      roomChannel = sb.channel("market-room")
+        .on("broadcast", { event: "ping" }, () => { roomWait = 10; })
+        .subscribe();
+    }
+    function stopRoomRealtime() {
+      if (!sb || !roomChannel) return;
+      sb.removeChannel(roomChannel);
+      roomChannel = null;
+    }
+    function readLogin(action) {
+      const name = document.getElementById(action === "register" ? "regUser" : "user").value.trim();
+      const password = document.getElementById(action === "register" ? "regPass" : "pass").value;
+      const actor = action === "register" ? document.getElementById("actor").value.trim().replace(/\s+/g, " ") : "";
+      if (!/^[\p{L}\p{N}._-]{2,24}$/u.test(name)) return { error: "Tài khoản từ 2 đến 24 ký tự, không có dấu cách." };
+      if (password.length < 6) return { error: "Mật khẩu ít nhất 6 ký tự." };
+      if (action === "register" && (actor.length < 1 || actor.length > 12)) return { error: "Tên nhân vật từ 1 đến 12 ký tự." };
+      return { name, actor, password };
+    }
+    function shirtFor(name) {
+      let h = 0;
+      for (const ch of name) h = (h + ch.charCodeAt(0)) % SHIRTS.length;
+      return SHIRTS[h];
+    }
+    function syncOthers(list) {
+      const seen = new Set();
+      const myKey = myAccountKey();
+      list.forEach((p) => {
+        if (!p || !p.name || p.id === "here:" + myKey) return;
+        if (p.place && p.place !== sceneId) return;
+        const id = p.id || p.name;
+        const acc = (p.account || String(id).replace(/^here:/, "")).toLowerCase();
+        if (!acc || acc === myKey) return;
+        seen.add(id);
+        peopleMap.set(acc, { account: acc, name: p.name });
+        let body = others.find((o) => o.id === id);
+        if (!body) {
+          body = {
+            id, account: acc, name: p.name, x: p.x, y: p.y, tx: p.x, ty: p.y, dir: p.dir || "down",
+            shirt: shirtFor(p.name), hair: "#2a1c14", place: p.place || null
+          };
+          others.push(body);
+        } else {
+          body.account = acc;
+          body.name = p.name;
+          body.tx = p.x;
+          body.ty = p.y;
+          body.dir = p.dir || body.dir;
+        }
+      });
+      for (let i = others.length - 1; i >= 0; i--) {
+        if (!seen.has(others[i].id)) others.splice(i, 1);
+      }
+      if (isChatOpen()) {
+        renderChatPeers();
+        renderChatHeader();
+      }
+    }
+    const CHAT_ALL = "__all__";
+    let roomWait = 0;
+    let roomBusy = false;
+    let chatJoined = false;
+    let activeChat = CHAT_ALL;
+    let unreadPublic = 0;
+    let lastPeersSig = "";
+    const seenChat = new Set();
+    const publicMessages = [];
+    const seenDm = new Set();
+    const dmsByPeer = new Map();
+    const peopleMap = new Map();
+    let dmReadAt = {};
+    function myAccountKey() {
+      return account ? String(account.name || "").trim().toLowerCase() : "";
+    }
+    function isChatOpen() {
+      return !document.getElementById("chat").hidden;
+    }
+    function dmReadStorageKey() {
+      return "cho-dm-read-v1:" + myAccountKey();
+    }
+    function loadLocalDmRead() {
+      dmReadAt = {};
+      if (!account) return;
+      try {
+        const raw = JSON.parse(localStorage.getItem(dmReadStorageKey()) || "{}");
+        if (raw && typeof raw === "object") {
+          for (const [k, v] of Object.entries(raw)) {
+            const n = Number(v);
+            if (Number.isFinite(n) && n > 0) dmReadAt[k] = n;
+          }
+        }
+      } catch (e) {}
+    }
+    function saveLocalDmRead() {
+      if (!account) return;
+      try { localStorage.setItem(dmReadStorageKey(), JSON.stringify(dmReadAt)); } catch (e) {}
+    }
+    function mergeDmRead(serverRead) {
+      if (!serverRead || typeof serverRead !== "object") return false;
+      let changed = false;
+      for (const [k, v] of Object.entries(serverRead)) {
+        const n = Number(v);
+        if (Number.isFinite(n) && n > (dmReadAt[k] || 0)) {
+          dmReadAt[k] = n;
+          changed = true;
+        }
+      }
+      if (changed) saveLocalDmRead();
+      return changed;
+    }
+    function peerUnreadCount(peer) {
+      const list = dmsByPeer.get(peer) || [];
+      const myKey = myAccountKey();
+      const readTs = dmReadAt[peer] || 0;
+      let n = 0;
+      for (const m of list) {
+        if (m.from !== myKey && m.at > readTs) n++;
+      }
+      return n;
+    }
+    function totalUnreadCount() {
+      let total = unreadPublic;
+      for (const peer of dmsByPeer.keys()) total += peerUnreadCount(peer);
+      return total;
+    }
+    function updateChatNoti() {
+      const total = totalUnreadCount();
+      const badge = document.getElementById("chatNoti");
+      const btn = document.getElementById("btnChat");
+      if (total > 0) {
+        badge.textContent = total > 99 ? "99+" : String(total);
+        badge.hidden = false;
+        btn.classList.add("has-noti");
+      } else {
+        badge.hidden = true;
+        btn.classList.remove("has-noti");
+      }
+    }
+    function markChatRead(target) {
+      if (target === CHAT_ALL) {
+        unreadPublic = 0;
+      } else {
+        const list = dmsByPeer.get(target) || [];
+        const latest = list.reduce((mx, m) => Math.max(mx, m.at || 0), 0);
+        if (latest > (dmReadAt[target] || 0)) {
+          dmReadAt[target] = latest;
+          saveLocalDmRead();
+          const token = localStorage.getItem(SESSION_KEY);
+          if (token && account) {
+            callRoom({ action: "read", token, peer: target, at: latest }).catch(() => {});
+          }
+        }
+      }
+      updateChatNoti();
+    }
+    function clearChat() {
+      chatJoined = false;
+      activeChat = CHAT_ALL;
+      unreadPublic = 0;
+      lastPeersSig = "";
+      seenChat.clear();
+      publicMessages.length = 0;
+      seenDm.clear();
+      dmsByPeer.clear();
+      peopleMap.clear();
+      dmReadAt = {};
+      document.getElementById("chatPeers").replaceChildren();
+      document.getElementById("chatLog").replaceChildren();
+      document.getElementById("chat").hidden = true;
+      updateChatNoti();
+    }
+    function buildPeerList() {
+      const onlineSet = new Set(others.map((o) => o.account).filter(Boolean));
+      const allAccounts = new Set([...peopleMap.keys(), ...onlineSet, ...dmsByPeer.keys()]);
+      const myKey = myAccountKey();
+      allAccounts.delete(myKey);
+      const nameCounts = new Map();
+      const items = [];
+      for (const acc of allAccounts) {
+        const info = peopleMap.get(acc);
+        const name = (info && info.name) || acc;
+        nameCounts.set(name, (nameCounts.get(name) || 0) + 1);
+        const list = dmsByPeer.get(acc) || [];
+        const lastAt = list.length ? (list[list.length - 1].at || 0) : 0;
+        items.push({
+          account: acc,
+          name,
+          online: onlineSet.has(acc),
+          unread: peerUnreadCount(acc),
+          hasHistory: list.length > 0,
+          lastAt
+        });
+      }
+      items.forEach((it) => {
+        it.label = (nameCounts.get(it.name) || 0) > 1 ? `${it.name} (@${it.account})` : it.name;
+      });
+      items.sort((a, b) => {
+        if ((a.unread > 0) !== (b.unread > 0)) return a.unread > 0 ? -1 : 1;
+        if (a.unread > 0 && b.unread > 0 && b.lastAt !== a.lastAt) return b.lastAt - a.lastAt;
+        if (a.online !== b.online) return a.online ? -1 : 1;
+        if (a.hasHistory !== b.hasHistory) return a.hasHistory ? -1 : 1;
+        if (a.lastAt !== b.lastAt) return b.lastAt - a.lastAt;
+        return a.label.localeCompare(b.label, "vi");
+      });
+      return items;
+    }
+    function renderChatHeader() {
+      const title = document.getElementById("chatTitle");
+      const input = document.getElementById("chatInput");
+      if (activeChat === CHAT_ALL) {
+        title.textContent = "聊 · 大家";
+        input.placeholder = "Nhắn cho mọi người ở " + sceneDef.chatName;
+        return;
+      }
+      const items = buildPeerList();
+      const peer = items.find((it) => it.account === activeChat);
+      const name = peer ? peer.label : activeChat;
+      const status = peer && peer.online ? "在线" : "离线";
+      title.textContent = `聊 · ${name} (${status})`;
+      input.placeholder = "Nhắn riêng cho " + (peer ? peer.name : activeChat);
+    }
+    function renderChatPeers(force) {
+      const bar = document.getElementById("chatPeers");
+      const items = buildPeerList();
+      const sig = activeChat + "|" + unreadPublic + "|" + items.map((it) => `${it.account}:${it.label}:${it.online ? 1 : 0}:${it.unread}`).join(",");
+      if (!force && sig === lastPeersSig) return;
+      lastPeersSig = sig;
+      bar.replaceChildren();
+      const makeBtn = (key, label, { online, showDot, unread }) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        if (activeChat === key) btn.className = "active";
+        if (showDot) {
+          const dot = document.createElement("span");
+          dot.className = "peer-dot" + (online ? " on" : "");
+          btn.append(dot);
+        }
+        const txt = document.createElement("span");
+        txt.textContent = label;
+        btn.append(txt);
+        if (unread > 0) {
+          const noti = document.createElement("span");
+          noti.className = "peer-noti";
+          noti.textContent = unread > 99 ? "99+" : String(unread);
+          btn.append(noti);
+        }
+        btn.addEventListener("click", () => openChat(key));
+        return btn;
+      };
+      bar.append(makeBtn(CHAT_ALL, "大家", { showDot: false, unread: unreadPublic }));
+      items.forEach((it) => {
+        bar.append(makeBtn(it.account, it.label, { showDot: true, online: it.online, unread: it.unread }));
+      });
+    }
+    function formatTime(ts) {
+      if (!ts) return "";
+      const d = new Date(ts);
+      return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+    }
+    function renderChatLog(scrollBottom) {
+      const log = document.getElementById("chatLog");
+      const wasNearBottom = scrollBottom || (log.scrollHeight - log.scrollTop - log.clientHeight < 36);
+      log.replaceChildren();
+      if (activeChat === CHAT_ALL) {
+        if (!publicMessages.length) {
+          const empty = document.createElement("div");
+          empty.className = "chat-empty";
+          empty.textContent = "Chưa có tin nhắn chung nào.";
+          log.append(empty);
+          return;
+        }
+        publicMessages.forEach((m) => {
+          const row = document.createElement("p");
+          const who = document.createElement("b");
+          who.textContent = m.name || "?";
+          row.append(who, document.createTextNode(" " + m.text));
+          log.append(row);
+        });
+      } else {
+        const list = dmsByPeer.get(activeChat) || [];
+        if (!list.length) {
+          const info = peopleMap.get(activeChat);
+          const empty = document.createElement("div");
+          empty.className = "chat-empty";
+          empty.textContent = `Bắt đầu nhắn riêng với ${(info && info.name) || activeChat}.`;
+          log.append(empty);
+          return;
+        }
+        const myKey = myAccountKey();
+        list.forEach((m) => {
+          const mine = m.from === myKey;
+          const row = document.createElement("div");
+          row.className = "dm-row " + (mine ? "mine" : "theirs");
+          const bubble = document.createElement("div");
+          bubble.className = "dm-bubble";
+          bubble.textContent = m.text;
+          const meta = document.createElement("div");
+          meta.className = "dm-meta";
+          meta.textContent = (mine ? "Bạn" : (m.fromName || m.from)) + " · " + formatTime(m.at);
+          row.append(bubble, meta);
+          log.append(row);
+        });
+      }
+      if (wasNearBottom) log.scrollTop = log.scrollHeight;
+    }
+    function openChat(target) {
+      activeChat = target || CHAT_ALL;
+      document.getElementById("chat").hidden = false;
+      markChatRead(activeChat);
+      renderChatHeader();
+      renderChatPeers(true);
+      renderChatLog(true);
+      fetchPeople();
+      if (!window.matchMedia("(max-width: 700px), (pointer: coarse)").matches) {
+        document.getElementById("chatInput").focus();
+      }
+    }
+    function openChatWith(peerAccount, peerName) {
+      const acc = String(peerAccount || "").trim().toLowerCase();
+      if (!acc || acc === myAccountKey()) return;
+      if (peerName) peopleMap.set(acc, { account: acc, name: peerName });
+      openChat(acc);
+    }
+    function fetchPeople() {
+      const token = localStorage.getItem(SESSION_KEY);
+      if (!account || !token) return;
+      callRoom({ action: "people", token })
+        .then(({ ok, data }) => {
+          if (!ok || !data || !Array.isArray(data.people)) return;
+          data.people.forEach((p) => {
+            if (!p || !p.account) return;
+            peopleMap.set(p.account, { account: p.account, name: p.name || p.account });
+          });
+          if (isChatOpen()) {
+            renderChatPeers();
+            renderChatHeader();
+          }
+        })
+        .catch(() => {});
+    }
+    function takeChat(list, showNew) {
+      const myKey = myAccountKey();
+      let addedVisible = false;
+      let addedUnread = false;
+      list.forEach((m) => {
+        if (!m || !m.id || seenChat.has(m.id)) return;
+        seenChat.add(m.id);
+        if (!showNew) return;
+        publicMessages.push(m);
+        if (publicMessages.length > 60) publicMessages.shift();
+        if (isChatOpen() && activeChat === CHAT_ALL) {
+          addedVisible = true;
+        } else if ((m.account || "") !== myKey) {
+          unreadPublic += 1;
+          addedUnread = true;
+        }
+      });
+      if (addedUnread) {
+        updateChatNoti();
+        if (isChatOpen()) renderChatPeers();
+      }
+      if (addedVisible) renderChatLog(false);
+    }
+    function takeDMs(list, serverRead) {
+      const readChanged = mergeDmRead(serverRead);
+      const myKey = myAccountKey();
+      const changedPeers = new Set();
+      if (Array.isArray(list)) {
+        list.forEach((m) => {
+          if (!m || !m.id) return;
+          const peer = m.from === myKey ? m.to : m.from;
+          if (!peer || peer === myKey) return;
+          const peerName = m.from === myKey ? m.toName : m.fromName;
+          if (peerName) peopleMap.set(peer, { account: peer, name: peerName });
+          if (seenDm.has(m.id)) return;
+          seenDm.add(m.id);
+          if (!dmsByPeer.has(peer)) dmsByPeer.set(peer, []);
+          const arr = dmsByPeer.get(peer);
+          arr.push(m);
+          arr.sort((a, b) => a.at - b.at);
+          changedPeers.add(peer);
+        });
+      }
+      if (isChatOpen() && activeChat !== CHAT_ALL && changedPeers.has(activeChat)) {
+        markChatRead(activeChat);
+      }
+      if (readChanged || changedPeers.size > 0) {
+        updateChatNoti();
+        if (isChatOpen()) {
+          renderChatPeers();
+          renderChatHeader();
+          if (changedPeers.has(activeChat)) renderChatLog(false);
+        }
+      }
+    }
+    function sharePlace(dt) {
+      if (!account) {
+        if (others.length) others.length = 0;
+        return;
+      }
+      roomWait += dt;
+      if (roomWait < 0.9 || roomBusy) return;
+      roomWait = 0;
+      const token = localStorage.getItem(SESSION_KEY);
+      if (!token) return;
+      roomBusy = true;
+      callRoom({ action: "here", token, x: player.x, y: player.y, dir: player.dir, place: sceneId })
+        .then(({ ok, data }) => {
+          if (!ok || !data) return;
+          if (Array.isArray(data.others)) syncOthers(data.others);
+          if (Array.isArray(data.chat)) takeChat(data.chat, chatJoined);
+          if (Array.isArray(data.dms) || data.dmRead) takeDMs(data.dms || [], data.dmRead);
+          chatJoined = true;
+        })
+        .catch(() => {})
+        .finally(() => { roomBusy = false; });
+    }
+    function leavePlace() {
+      const token = localStorage.getItem(SESSION_KEY);
+      others.length = 0;
+      if (!token) return;
+      fetch(`${CLOUD_URL}/rest/v1/rpc/market_room`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "apikey": CLOUD_KEY,
+          "Authorization": "Bearer " + CLOUD_KEY
+        },
+        body: JSON.stringify({ p_token: token, p_action: "leave", p_payload: {} }),
+        keepalive: true
+      }).catch(() => {});
+    }
+    function enterAccount(data) {
+      localStorage.setItem(SESSION_KEY, data.token);
+      account = { email: data.name, name: data.name, actor: data.actor || data.name, teacher: false };
+      roomWait = 1;
+      clearChat();
+      loadLocalDmRead();
+      loadNpcMemory();
+      startRoomRealtime();
+      chatJoined = false;
+      showAccount();
+    }
+    function showGate(which) {
+      document.getElementById("gateForm").hidden = which !== "login";
+      document.getElementById("regForm").hidden = which !== "register";
+      document.getElementById("gateErr").textContent = "";
+      document.getElementById("regErr").textContent = "";
+    }
+    async function submitAccount(action) {
+      const err = document.getElementById(action === "register" ? "regErr" : "gateErr");
+      err.textContent = "";
+      const form = readLogin(action);
+      if (form.error) { err.textContent = form.error; return; }
+      const loginBtn = document.getElementById("btnLogin");
+      const regBtn = document.getElementById("btnReg");
+      loginBtn.disabled = true;
+      regBtn.disabled = true;
+      try {
+        const data = await callAuth({ action, username: form.name, actor: form.actor, password: form.password });
+        enterAccount(data);
+      } catch (e) {
+        err.textContent = e.message;
+      } finally {
+        loginBtn.disabled = false;
+        regBtn.disabled = false;
+      }
+    }
+    document.getElementById("gateForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      submitAccount("login");
+    });
+    document.getElementById("regForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      submitAccount("register");
+    });
+    document.getElementById("showReg").addEventListener("click", () => showGate("register"));
+    document.getElementById("showLogin").addEventListener("click", () => showGate("login"));
+    document.getElementById("btnOut").addEventListener("click", async () => {
+      const token = localStorage.getItem(SESSION_KEY);
+      stopRoomRealtime();
+      leavePlace();
+      if (token) callAuth({ action: "logout", token }).catch(() => {});
+      localStorage.removeItem(SESSION_KEY);
+      if (sb) await sb.auth.signOut();
+      account = null;
+      resetNpcMemoryState();
+      closeTalk();
+      clearChat();
+      showAccount();
+    });
+    window.addEventListener("pagehide", () => { if (account) leavePlace(); });
+    document.getElementById("btnPack").addEventListener("click", () => {
+      document.getElementById("packBox").value = JSON.stringify(exportCloud(), null, 2);
+      document.getElementById("packErr").textContent = "";
+      document.getElementById("editor").hidden = false;
+    });
+    document.getElementById("closePack").addEventListener("click", () => { document.getElementById("editor").hidden = true; });
+    async function claimTeacher() {
+      const { data, error } = await sb.rpc("claim_market_teacher");
+      if (error) { toast("Chưa nhận được quyền giáo viên"); return; }
+      const session = await sb.auth.getSession();
+      if (session.data.session) await refreshAccount(session.data.session.user);
+      toast(data && account && account.teacher ? "Bạn là giáo viên" : "Đã có giáo viên khác");
+    }
+    document.getElementById("claimTeacher").addEventListener("click", claimTeacher);
+    document.getElementById("savePack").addEventListener("click", async () => {
+      const err = document.getElementById("packErr");
+      err.textContent = "";
+      let body;
+      try { body = JSON.parse(document.getElementById("packBox").value); }
+      catch (e) { err.textContent = "JSON chưa đúng."; return; }
+      applyCloud(body);
+      const { error } = await sb.from("market_pack").upsert({ id: "main", body, updated_at: new Date().toISOString() });
+      if (error) { err.textContent = "Chưa lưu được. Hãy nhận vai giáo viên trước."; return; }
+      err.textContent = "Đã lưu. Học viên vào lại game sẽ thấy bản này.";
+    });
+
+    if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+      navigator.serviceWorker.register("sw.js").catch(() => {});
+    }
+
+    function syncViewport() {
+      const app = document.getElementById("app");
+      const narrow = window.matchMedia("(max-width: 700px)").matches;
+      if (!narrow || !window.visualViewport) {
+        app.style.height = "";
+        app.style.maxHeight = "";
+        document.body.classList.remove("kb-open");
+        return;
+      }
+      const vv = window.visualViewport;
+      const focusedInput = document.activeElement && document.activeElement.matches && document.activeElement.matches("#chatInput, #free");
+      const kbOpen = vv.height < window.innerHeight * 0.78 || !!focusedInput;
+      document.body.classList.toggle("kb-open", kbOpen);
+      if (kbOpen) {
+        const h = Math.max(200, Math.floor(vv.height - 8));
+        app.style.height = h + "px";
+        app.style.maxHeight = h + "px";
+        window.scrollTo(0, 0);
+      } else {
+        app.style.height = "";
+        app.style.maxHeight = "";
+      }
+    }
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener("resize", syncViewport);
+      window.visualViewport.addEventListener("scroll", syncViewport);
+    }
+    document.addEventListener("focusin", () => {
+      syncViewport();
+      setTimeout(syncViewport, 120);
+      setTimeout(syncViewport, 320);
+    });
+    document.addEventListener("focusout", () => {
+      setTimeout(syncViewport, 120);
+    });
+    window.addEventListener("resize", syncViewport);
+
+    requestAnimationFrame(loop);
+    showAccount();
+    const savedSession = localStorage.getItem(SESSION_KEY);
+    if (savedSession) {
+      callAuth({ action: "session", token: savedSession }).then(enterAccount).catch(() => {
+        localStorage.removeItem(SESSION_KEY);
+        showAccount();
+      });
+    }

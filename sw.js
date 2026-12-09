@@ -1,5 +1,5 @@
-const CACHE = "cho-v22";
-const FILES = ["./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png"];
+const CACHE = "cho-v23";
+const FILES = ["./index.html", "./style.css", "./data.js", "./game.js", "./manifest.json", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(FILES)).then(() => self.skipWaiting()));
