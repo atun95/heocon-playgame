@@ -190,6 +190,22 @@
       font: inherit; font-size: 16px; color: var(--ink); background: #fff;
     }
     .rowbtns { display: flex; gap: 8px; margin-top: 8px; }
+    #questHud {
+      position: absolute; left: 10px; top: 10px; z-index: 5; max-width: 220px;
+      background: rgba(255, 253, 245, .94); border: 2px solid var(--ink); border-radius: 12px;
+      padding: 6px 10px; font-size: 12px; font-weight: 700; color: var(--ink);
+      box-shadow: 0 3px 0 rgba(0,0,0,.15); pointer-events: none;
+    }
+    #questHud .qh-title { font-size: 11px; opacity: .7; margin-bottom: 2px; }
+    #questList { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
+    #questList .quest {
+      display: flex; align-items: baseline; gap: 6px; font-size: 13px;
+      background: #fff8; border: 2px solid var(--ink); border-radius: 10px; padding: 5px 8px;
+    }
+    #questList .quest.done { opacity: .55; }
+    #questList .quest b { flex: 1; }
+    #questList .quest span { font-size: 11px; opacity: .65; }
+    #questList .quest em { font-style: normal; font-weight: 800; white-space: nowrap; }
     #toast {
       position: absolute; left: 50%; top: 18%; transform: translateX(-50%);
       background: var(--ink); color: white; border-radius: 999px; padding: 6px 12px; font-weight: 800;

@@ -438,6 +438,7 @@
         if (others[i].place && others[i].place !== sceneId) others.splice(i, 1);
       }
       toast("到" + sceneDef.sign.text);
+      questEvent("visit", { scene: sceneId });
       if (isChatOpen()) renderChatHeader();
     }
     function checkDoor(dt) {
@@ -513,6 +514,7 @@
     function addItem(item) {
       if (!item) return;
       basket.push(item);
+      questEvent("buy", { scene: sceneId, item });
       if (account) {
         if (!npcMemory.profile.bought.includes(item)) {
           npcMemory.profile.bought.push(item);
@@ -931,11 +933,12 @@ ${styleRule}`;
     function srsGrade(text) {
       if (!pendingSrs.length) return;
       const data = srsLoad();
-      let changed = false;
+      let changed = false, okCount = 0;
       pendingSrs.forEach((w) => {
         const e = data[w.zh];
         if (!e) return;
         if (has(text, [w.zh, ...(w.keys || [])])) {
+          okCount++;
           e.s = Math.min((e.s || 0) + 1, 5);
           e.tries = 0;
           e.due = Date.now() + (e.s >= 5 ? 60 : SRS_INT[Math.min(e.s, 4)]) * 86400000;
@@ -948,6 +951,7 @@ ${styleRule}`;
       });
       pendingSrs = [];
       if (changed) srsSave();
+      if (okCount) questEvent("srs_ok", { n: okCount });
     }
     function srsStatsText() {
       const data = srsLoad();
@@ -965,6 +969,87 @@ ${styleRule}`;
       const el = document.getElementById("srsStats");
       if (el) el.innerHTML = srsStatsText();
     }
+
+    // ===== Nhiem vu (quests) — dinh nghia o data.js =====
+    // Tu/cau truc HSK2 de nhan dien khi user go cau phuc tap
+    const HSK2_MARKERS = [
+      "虽然", "但是", "因为", "所以", "如果", "一边", "越来越", "把", "被", "正在",
+      "已经", "应该", "或者", "而且", "对于", "除了", "其实", "终于", "差点", "几乎",
+      "大概", "可能", "肯定", "必须", "愿意", "敢", "发生", "解释", "建议", "打算",
+      "觉得", "认为", "忘记", "记得", "帮助", "借", "穿", "洗", "打扫", "生气",
+      "着急", "担心", "后悔", "失望", "满意", "放心", "努力", "注意", "仔细", "认真",
+      "随便", "故意", "偶然", "突然", "慢慢", "赶快", "立刻", "马上", "曾经", "从来",
+      "经常", "有时", "一般", "特别", "比较", "更", "最", "离", "往", "向",
+      "跟", "与", "替", "朝", "按", "照", "根据", "至于", "即使", "尽管",
+      "无论", "不管", "只有", "只要", "除非", "否则", "为了", "由于", "作为", "当作",
+      "看作", "感觉", "听说", "据说", "好像", "似乎", "差不多", "简直", "完全", "尤其",
+      "格外", "左右", "以内", "以外", "之间", "之内", "之外", "以来", "期间", "其中",
+      "其余", "其他", "别的", "另外", "此外", "并且", "要么", "以便", "以免", "免得"
+    ];
+    let questData = null, questDataKey = "";
+    function questKey() { return "cho-quests-v1:" + (myAccountKey() || "guest"); }
+    function questLoad() {
+      const k = questKey();
+      if (questData && questDataKey === k) return questData;
+      try { questData = JSON.parse(localStorage.getItem(k) || "{}"); } catch (e) { questData = {}; }
+      questDataKey = k;
+      return questData;
+    }
+    function questSave() {
+      try { localStorage.setItem(questKey(), JSON.stringify(questData || {})); } catch (e) {}
+      refreshQuests();
+    }
+    function questEvent(ev, opt) {
+      opt = opt || {};
+      let changed = false;
+      const data = questLoad();
+      QUESTS.forEach((q) => {
+        if (q.ev !== ev) return;
+        const st = data[q.id] || (data[q.id] = { p: 0, done: false, seen: {} });
+        if (st.done) return;
+        if (q.scene && opt.scene !== q.scene) return;
+        if (ev === "buy" && q.item && opt.item !== q.item) return;
+        if (ev === "hsk2") {
+          const marks = (opt.markers || []).filter((m) => !st.seen[m]);
+          if (!marks.length) return;
+          marks.forEach((m) => { st.seen[m] = 1; });
+          st.p = Object.keys(st.seen).length;
+        } else {
+          st.p += opt.n || 1;
+        }
+        changed = true;
+        if (st.p >= q.n) {
+          st.done = true;
+          toast(`任务完成：${q.zh} — ${q.rw}`);
+        }
+      });
+      if (changed) questSave();
+      else refreshQuests();
+    }
+    function renderQuests() {
+      const el = document.getElementById("questList");
+      if (!el) return;
+      const data = questLoad();
+      el.innerHTML = QUESTS.map((q) => {
+        const st = data[q.id] || { p: 0, done: false };
+        const p = Math.min(st.p || 0, q.n);
+        return `<div class="quest ${st.done ? "done" : ""}"><b>${st.done ? "✅ " : ""}${q.zh}</b><span>${q.vi}</span><em>${st.done ? "xong" : p + "/" + q.n}</em></div>`;
+      }).join("");
+    }
+    function renderQuestHud() {
+      const el = document.getElementById("questHud");
+      if (!el) return;
+      const data = questLoad();
+      const undone = QUESTS.filter((q) => !(data[q.id] && data[q.id].done));
+      if (!undone.length) { el.hidden = true; return; }
+      el.hidden = false;
+      el.innerHTML = `<div class="qh-title">任务 · ${QUESTS.length - undone.length}/${QUESTS.length}</div>` +
+        undone.slice(0, 3).map((q) => {
+          const st = data[q.id] || { p: 0 };
+          return `<div>· ${q.zh} <b>${Math.min(st.p || 0, q.n)}/${q.n}</b></div>`;
+        }).join("");
+    }
+    function refreshQuests() { renderQuests(); renderQuestHud(); }
     function logTrainPair(npc, q, a) {
       const token = localStorage.getItem(SESSION_KEY);
       if (!token || !q || !a) return;
@@ -1229,6 +1314,10 @@ ${styleRule}`;
       note = ans.note || "";
       addItem(ans.item);
       srsExpose(ans.line.zh);
+      questEvent("chat");
+      if (has(text, ["多少", "价钱", "多少钱", "几块", "块钱"])) questEvent("price");
+      const hsk2Hits = HSK2_MARKERS.filter((m) => text.includes(m));
+      if (hsk2Hits.length) questEvent("hsk2", { markers: hsk2Hits });
       renderTalk();
       speak(ans.line.zh);
     }
@@ -1245,6 +1334,7 @@ ${styleRule}`;
       document.getElementById("menu").hidden = false;
       document.getElementById("showVi").checked = settings.showVi;
       renderSrsStats();
+      refreshQuests();
     });
     document.getElementById("closeSet").addEventListener("click", () => { document.getElementById("menu").hidden = true; });
     document.getElementById("saveSet").addEventListener("click", saveSettings);
@@ -1897,6 +1987,7 @@ ${styleRule}`;
       clearChat();
       loadLocalDmRead();
       loadNpcMemory();
+      refreshQuests();
       startRoomRealtime();
       chatJoined = false;
       showAccount();
@@ -2019,6 +2110,7 @@ ${styleRule}`;
 
     requestAnimationFrame(loop);
     showAccount();
+    refreshQuests();
     const savedSession = localStorage.getItem(SESSION_KEY);
     if (savedSession) {
       callAuth({ action: "session", token: savedSession }).then(enterAccount).catch(() => {

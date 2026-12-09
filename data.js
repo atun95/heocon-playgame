@@ -840,3 +840,16 @@
       ["age", "family", "like", "busy"].forEach((k) => { if (p[k]) n[k] = p[k]; });
       if (p.from) n.from = p.from;
     });
+
+    // Nhiem vu hoc tap (HSK1/HSK2). ev: buy / chat / visit / srs_ok / price / hsk2
+    const QUESTS = [
+      { id: "m-buy3",   zh: "在市场买三样东西",   vi: "Mua 3 món ở chợ",          ev: "buy",    scene: "market",   n: 3, rw: "称号·市场达人" },
+      { id: "price3",   zh: "问三个价钱",         vi: "Hỏi giá 3 món (多少钱)",    ev: "price",  n: 3,             rw: "称号·砍价小能手" },
+      { id: "chat5",    zh: "和NPC自由聊五句",    vi: "Chat tự do 5 câu với NPC",  ev: "chat",   n: 5,             rw: "称号·健谈家" },
+      { id: "snack",    zh: "买一杯豆浆",         vi: "Mua một cốc sữa đậu nành",  ev: "buy",    item: "豆浆",      n: 1, rw: "称号·豆浆爱好者" },
+      { id: "visit-st", zh: "去火车站",           vi: "Đến ga tàu",               ev: "visit",  scene: "station",  n: 1, rw: "称号·旅行家" },
+      { id: "st-food",  zh: "在车站买点吃的",     vi: "Mua đồ ăn ở ga tàu",       ev: "buy",    scene: "station",  n: 1, rw: "称号·旅途饥饿" },
+      { id: "visit-sc", zh: "去学校",             vi: "Đến trường học",           ev: "visit",  scene: "school",   n: 1, rw: "称号·学生" },
+      { id: "srs3",     zh: "答对三个复习词",     vi: "Trả lời đúng 3 từ ôn tập", ev: "srs_ok", n: 3,             rw: "称号·记忆大师" },
+      { id: "hsk2",     zh: "用两个HSK2结构",     vi: "Dùng 2 cấu trúc HSK2",     ev: "hsk2",   n: 2,             rw: "称号·HSK2达人" }
+    ];
