@@ -966,21 +966,7 @@ ${styleRule}`;
         return `<div class="quest ${st.done ? "done" : ""}"><b>${st.done ? "✅ " : ""}${q.zh}</b><span>${q.vi}</span><em>${st.done ? "xong" : p + "/" + q.n}</em></div>`;
       }).join("");
     }
-    function renderQuestHud() {
-      const el = document.getElementById("questHud");
-      if (!el) return;
-      const data = questLoad();
-      const undone = QUESTS.filter((q) => !(data[q.id] && data[q.id].done));
-      if (!undone.length) { el.hidden = true; return; }
-      el.hidden = false;
-      // Chi hien nhiem vu co % hoan thanh cao nhat (uu tien gan xong)
-      const next = undone
-        .map((q) => ({ q, st: data[q.id] || { p: 0 } }))
-        .sort((a, b) => (b.st.p || 0) / b.q.n - (a.st.p || 0) / a.q.n)[0];
-      const pct = Math.round(Math.min(next.st.p || 0, next.q.n) / next.q.n * 100);
-      el.innerHTML = `<span class="qh-title">${QUESTS.length - undone.length}/${QUESTS.length}</span> ${next.q.zh} <b>${pct}%</b>`;
-    }
-    function refreshQuests() { renderQuests(); renderQuestHud(); }
+    function refreshQuests() { renderQuests(); }
     function logTrainPair(npc, q, a) {
       const token = localStorage.getItem(SESSION_KEY);
       if (!token || !q || !a) return;
