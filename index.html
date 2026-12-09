@@ -1243,17 +1243,17 @@
       roundRect(x - 4, y - 2, T + 8, 16, 5);
       ctx.fillStyle = "#a5713f"; ctx.fill(); ctx.stroke();
       ctx.beginPath();
-      ctx.moveTo(x + T / 2 - 12, y + 14); ctx.lineTo(x + T / 2 - 12, y + 20);
-      ctx.moveTo(x + T / 2 + 12, y + 14); ctx.lineTo(x + T / 2 + 12, y + 20);
+      ctx.moveTo(x + T / 2 - 12, y + 14); ctx.lineTo(x + T / 2 - 12, y + 18);
+      ctx.moveTo(x + T / 2 + 12, y + 14); ctx.lineTo(x + T / 2 + 12, y + 18);
       ctx.stroke();
-      roundRect(x + 6, y + 20, T - 12, 24, 5);
+      roundRect(x + 5, y + 18, T - 10, 26, 5);
       ctx.fillStyle = "#fff8ee"; ctx.fill(); ctx.stroke();
       ctx.fillStyle = "#3d2914";
-      ctx.font = "800 11px Microsoft YaHei, Segoe UI";
+      ctx.font = "800 12.5px Microsoft YaHei, Segoe UI";
       ctx.textAlign = "center";
       ctx.fillText((d && d.label) || "出", x + T / 2, y + 31);
       if (d && d.labelVi) {
-        ctx.font = "600 8.5px Segoe UI, sans-serif";
+        ctx.font = "700 10px Segoe UI, sans-serif";
         ctx.fillStyle = "#6b5344";
         ctx.fillText(d.labelVi, x + T / 2, y + 40);
       }
