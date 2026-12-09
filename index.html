@@ -1177,6 +1177,42 @@
       n.history = [];
       if (n.route) n.route = n.route.map(([c, r]) => ({ x: (c + 0.5) * T, y: (r + 0.5) * T }));
     });
+
+    const PERSONA = {
+      veg: { age: L("我四十多了。", "Wǒ sìshí duō le.", "Tôi ngoài bốn mươi."), like: L("我喜欢新鲜的菜。", "Wǒ xǐhuan xīnxiān de cài.", "Tôi thích rau tươi."), from: "山东", family: L("我儿子在外地工作。", "Wǒ érzi zài wàidì gōngzuò.", "Con trai tôi làm việc xa nhà.") },
+      meat: { age: L("我三十五。", "Wǒ sānshíwǔ.", "Tôi ba mươi lăm."), like: L("我喜欢肉新鲜。", "Wǒ xǐhuan ròu xīnxiān.", "Tôi thích thịt tươi."), from: "河南", family: L("我老婆也来帮忙。", "Wǒ lǎopo yě lái bāngmáng.", "Vợ tôi cũng phụ bán.") },
+      tofu: { age: L("我五十多了。", "Wǒ wǔshí duō le.", "Tôi ngoài năm mươi."), like: L("我喜欢教人做菜。", "Wǒ xǐhuan jiāo rén zuò cài.", "Tôi thích dạy người nấu ăn."), from: "河北", family: L("女儿嫁人了。", "Nǚ'ér jià rén le.", "Con gái tôi lấy chồng rồi.") },
+      snack: { age: L("我三十出头。", "Wǒ sānshí chūtóu.", "Tôi đầu ba mươi."), like: L("我喜欢跟人聊天。", "Wǒ xǐhuan gēn rén liáotiān.", "Tôi thích tán gẫu."), from: "山西", family: L("我还单身。", "Wǒ hái dānshēn.", "Tôi còn độc thân.") },
+      fruit: { age: L("我六十多了。", "Wǒ liùshí duō le.", "Tôi ngoài sáu mươi."), like: L("我喜欢看水果甜不甜。", "Wǒ xǐhuan kàn shuǐguǒ tián bu tián.", "Tôi thích xem trái cây ngọt không."), from: "陕西", family: L("孙子经常来。", "Sūnzi jīngcháng lái.", "Cháu trai tôi hay đến.") },
+      fish: { age: L("我五十五。", "Wǒ wǔshíwǔ.", "Tôi năm mươi lăm."), like: L("我喜欢挑鱼。", "Wǒ xǐhuan tiāo yú.", "Tôi thích chọn cá."), from: "辽宁", family: L("老婆帮我看摊。", "Lǎopo bāng wǒ kàn tān.", "Vợ tôi trông quầy giúp.") },
+      bao: { age: L("我七十多了。", "Wǒ qīshí duō le.", "Tôi ngoài bảy mươi."), like: L("我喜欢包包子。", "Wǒ xǐhuan bāo bāozi.", "Tôi thích gói bánh bao."), from: "山东", family: L("儿孙都在国外。", "Érsūn dōu zài guówài.", "Con cháu đều ở nước ngoài."), busy: L("我在包包子呢。", "Wǒ zài bāo bāozi ne.", "Bà đang gói bánh bao.") },
+      mei: { age: L("我二十岁。", "Wǒ èrshí suì.", "Tôi hai mươi tuổi."), like: L("我喜欢逛市场。", "Wǒ xǐhuan guàng shìchǎng.", "Tôi thích đi chợ."), from: "广东", family: L("家里还有个弟弟。", "Jiā lǐ hái yǒu ge dìdi.", "Nhà còn có em trai.") },
+      zhou: { age: L("我四十五。", "Wǒ sìshíwǔ.", "Tôi bốn mươi lăm."), like: L("我喜欢比价。", "Wǒ xǐhuan bǐjià.", "Tôi thích so giá."), from: "河南", family: L("两个孩子都上学。", "Liǎng ge háizi dōu shàngxué.", "Hai con đều đi học.") },
+      dou: { age: L("我八岁。", "Wǒ bā suì.", "Tôi tám tuổi."), like: L("我喜欢吃包子。", "Wǒ xǐhuan chī bāozi.", "Tôi thích ăn bánh bao."), from: "北京", family: L("我有爸爸妈妈。", "Wǒ yǒu bàba māma.", "Tôi có bố mẹ."), busy: L("我在看包子呢。", "Wǒ zài kàn bāozi ne.", "Cháu đang nhìn bánh bao.") },
+      fang: { age: L("我三十八。", "Wǒ sānshíbā.", "Tôi ba mươi tám."), like: L("我喜欢做菜。", "Wǒ xǐhuan zuò cài.", "Tôi thích nấu ăn."), from: "四川", family: L("家里两口人。", "Jiā lǐ liǎng kǒu rén.", "Nhà hai người.") },
+      jun: { age: L("我十六。", "Wǒ shíliù.", "Tôi mười sáu."), like: L("我喜欢吃小吃。", "Wǒ xǐhuan chī xiǎochī.", "Tôi thích ăn vặt."), from: "河北", family: L("我跟我妈住。", "Wǒ gēn wǒ mā zhù.", "Tôi ở với mẹ.") },
+      shu: { age: L("我五十。", "Wǒ wǔshí.", "Tôi năm mươi."), like: L("我喜欢挑鱼。", "Wǒ xǐhuan tiāo yú.", "Tôi thích chọn cá."), from: "山东", family: L("儿子在上海。", "Érzi zài Shànghǎi.", "Con trai ở Thượng Hải.") },
+      tix: { age: L("我二十五。", "Wǒ èrshíwǔ.", "Tôi hai mươi lăm."), like: L("我喜欢干利落的活。", "Wǒ xǐhuan gānlìluò de huó.", "Tôi thích việc nhanh gọn."), busy: L("我在卖票呢。", "Wǒ zài mài piào ne.", "Tôi đang bán vé.") },
+      kiosk: { age: L("我四十多。", "Wǒ sìshí duō.", "Tôi ngoài bốn mươi."), like: L("我喜欢聊天。", "Wǒ xǐhuan liáotiān.", "Tôi thích tán gẫu."), busy: L("我在看店呢。", "Wǒ zài kàn diàn ne.", "Tôi đang trông tiệm.") },
+      noodle: { age: L("我四十八。", "Wǒ sìshíbā.", "Tôi bốn mươi tám."), like: L("我喜欢拉面。", "Wǒ xǐhuan lā miàn.", "Tôi thích kéo mì."), from: "河南", busy: L("我在煮面呢。", "Wǒ zài zhǔ miàn ne.", "Tôi đang nấu mì.") },
+      porter: { age: L("我三十。", "Wǒ sānshí.", "Tôi ba mươi."), like: L("我喜欢力气活。", "Wǒ xǐhuan lìqi huó.", "Tôi thích việc nặng."), busy: L("我在搬行李呢。", "Wǒ zài bān xíngli ne.", "Tôi đang khuân hành lý.") },
+      rain: { age: L("我十七。", "Wǒ shíqī.", "Tôi mười bảy."), like: L("我喜欢考试。", "Wǒ xǐhuan kǎoshì.", "Tôi thích thi cử."), family: L("我跟姐姐住。", "Wǒ gēn jiějie zhù.", "Tôi ở với chị."), busy: L("我在等车呢。", "Wǒ zài děng chē ne.", "Tôi đang chờ tàu.") },
+      chen: { age: L("我六十五。", "Wǒ liùshíwǔ.", "Tôi sáu mươi lăm."), family: L("儿子在广州，我想他。", "Érzi zài Guǎngzhōu, wǒ xiǎng tā.", "Con trai ở Quảng Châu, tôi nhớ nó."), like: L("我喜欢慢慢走。", "Wǒ xǐhuan mànmàn zǒu.", "Tôi thích đi chậm."), busy: L("我在等火车呢。", "Wǒ zài děng huǒchē ne.", "Tôi đang chờ tàu.") },
+      wang: { age: L("我五十八。", "Wǒ wǔshíbā.", "Tôi năm mươi tám."), like: L("我喜欢吃零食。", "Wǒ xǐhuan chī língshí.", "Tôi thích ăn vặt."), busy: L("我在候车呢。", "Wǒ zài hòuchē ne.", "Tôi đang chờ tàu.") },
+      teacher: { age: L("我三十二。", "Wǒ sānshí'èr.", "Tôi ba mươi hai."), like: L("我喜欢学生。", "Wǒ xǐhuan xuéshēng.", "Tôi thích học sinh."), from: "湖南", family: L("我结婚了，老公也是老师。", "Wǒ jiéhūn le, lǎogōng yě shì lǎoshī.", "Tôi kết hôn rồi, chồng cũng là giáo viên."), busy: L("我在上课呢。", "Wǒ zài shàngkè ne.", "Tôi đang lên lớp.") },
+      store: { age: L("我四十二。", "Wǒ sìshí'èr.", "Tôi bốn mươi hai."), like: L("我喜欢卖文具。", "Wǒ xǐhuan mài wénjù.", "Tôi thích bán văn phòng phẩm."), busy: L("我在看店呢。", "Wǒ zài kàn diàn ne.", "Tôi đang trông tiệm.") },
+      canteen: { age: L("我四十五。", "Wǒ sìshíwǔ.", "Tôi bốn mươi lăm."), like: L("我喜欢做饭。", "Wǒ xǐhuan zuò fàn.", "Tôi thích nấu cơm."), busy: L("我在打饭呢。", "Wǒ zài dǎ fàn ne.", "Tôi đang múc cơm.") },
+      ming: { age: L("我十五。", "Wǒ shíwǔ.", "Tôi mười lăm."), like: L("我喜欢打篮球。", "Wǒ xǐhuan dǎ lánqiú.", "Tôi thích chơi bóng rổ."), family: L("我有个妹妹。", "Wǒ yǒu ge mèimei.", "Tôi có em gái."), busy: L("我在课间呢。", "Wǒ zài kèjiān ne.", "Tôi đang giờ ra chơi.") },
+      hong: { age: L("我十五。", "Wǒ shíwǔ.", "Tôi mười lăm."), like: L("我喜欢画画。", "Wǒ xǐhuan huàhuà.", "Tôi thích vẽ tranh."), family: L("我跟妈妈住。", "Wǒ gēn māma zhù.", "Tôi ở với mẹ."), busy: L("我在等朋友呢。", "Wǒ zài děng péngyou ne.", "Tôi đang đợi bạn.") },
+      dad: { age: L("我四十。", "Wǒ sìshí.", "Tôi bốn mươi."), like: L("我喜欢等孩子放学。", "Wǒ xǐhuan děng háizi fàngxué.", "Tôi thích đợi con tan học."), family: L("我有个女儿在这上学。", "Wǒ yǒu ge nǚ'ér zài zhè shàngxué.", "Tôi có con gái học ở đây."), busy: L("我在等女儿放学呢。", "Wǒ zài děng nǚ'ér fàngxué ne.", "Tôi đang đợi con gái tan học.") },
+      guard: { age: L("我五十五。", "Wǒ wǔshíwǔ.", "Tôi năm mươi lăm."), like: L("我喜欢看门。", "Wǒ xǐhuan kàn mén.", "Tôi thích trông cổng."), from: "北京", busy: L("我在巡逻呢。", "Wǒ zài xúnluó ne.", "Tôi đang tuần tra.") }
+    };
+    allNpcs().forEach((n) => {
+      const p = PERSONA[n.id];
+      if (!p) return;
+      ["age", "family", "like", "busy"].forEach((k) => { if (p[k]) n[k] = p[k]; });
+      if (p.from) n.from = p.from;
+    });
     let sceneId = "market";
     let sceneDef = SCENES.market;
     let npcs = marketNpcs;
@@ -1710,11 +1746,33 @@
       let item = null;
       let line;
       if (has(text, ["你好", "您好", "嗨", "hello"])) line = npc.greet;
+      else if (has(text, ["早上好", "下午好", "晚上好", "中午好"])) line = npc.greet;
       else if (has(text, ["谢谢", "再见", "拜拜"])) line = npc.bye;
       else if (has(text, ["便宜", "太贵", "少一点", "贵"])) line = npc.haggle;
       else if (has(text, ["多少钱", "几块", "怎么卖", "价格", "多钱"])) line = npc.price;
       else if (has(text, ["新鲜", "甜", "热", "好吃", "好不好"])) line = npc.fresh;
+      else if (has(text, ["叫什么", "你是谁", "你是哪", "哪里人", "哪国人", "做什么工作", "什么工作", "职业", "干什么的", "是干嘛"])) {
+        line = (npc.goods && npc.goods.length) ? npc.menu : npc.opener;
+      }
       else if (npc.when && has(text, ["几点", "班次", "车次", "末班", "首班", "检票", "站台", "哪里", "哪儿", "怎么去"])) line = npc.when;
+      else if (has(text, ["现在几点", "今天几号", "星期几", "几月几号", "今天星期", "现在时间", "今天几月"])) {
+        line = L("我没看表，你问别人吧。", "Wǒ méi kàn biǎo, nǐ wèn biéren ba.", "Tôi không xem đồng hồ, bạn hỏi người khác đi.");
+      }
+      else if (has(text, ["几岁", "多大", "年龄", "出生"])) {
+        line = npc.age || L("我不告诉你，哈哈。", "Wǒ bú dàosu nǐ, hāhā.", "Tôi không nói đâu, ha ha.");
+      }
+      else if (has(text, ["会说", "会不会", "汉语", "中文", "越南语", "英语", "英文", "外语", "普通话"])) {
+        line = L("我会说一点中文，你呢？", "Wǒ huì shuō yìdiǎn Zhōngwén, nǐ ne?", "Tôi biết nói chút tiếng Trung, còn bạn?");
+      }
+      else if (has(text, ["孩子", "儿子", "女儿", "家人", "老婆", "老公", "结婚", "爸爸", "妈妈", "哥哥", "姐姐", "弟弟", "妹妹", "父母"])) {
+        line = npc.family || L("我家里人不多，别问啦，哈哈。", "Wǒ jiāli rén bù duō, bié wèn la, hāhā.", "Nhà tôi không đông, đừng hỏi nữa, ha ha.");
+      }
+      else if (has(text, ["喜欢", "爱", "最爱", "讨厌"])) {
+        line = npc.like || L("我喜欢这儿，挺好的，你呢？", "Wǒ xǐhuan zhèr, tǐng hǎo de, nǐ ne?", "Tôi thích chỗ này, khá tốt, còn bạn?");
+      }
+      else if (has(text, ["你忙", "干嘛呢", "在做什么", "在干嘛"])) {
+        line = npc.busy || L("我在这儿呢，你呢？", "Wǒ zài zhèr ne, nǐ ne?", "Tôi đang ở đây này, còn bạn?");
+      }
       else {
         const hit = npc.goods.find((g) => has(text, g.keys));
         if (hit && has(text, ["买", "要", "来一", "给我"])) { line = hit.sold; item = hit.zh; }
@@ -1905,13 +1963,22 @@
         school: { who: "学校里真正的老师/同学", cheer: "哎呀、嘛、呢、呀、同学、老师", favor: "上课或课间", warm: "老师/同学", mem: "想报什么班或喜欢什么课" }
       }[worldKey];
       const hskNote = worldKey === "school" ? "- 说话用 HSK1 程度的简单词和短句：你好、我叫、是、有、在、想、会、喜欢、几岁、几点、多少钱，别用生僻词和复杂长句。\n" : "";
+      const zhOf = (v) => (v && v.zh) || v;
+      const personaBits = [
+        npc.age ? `年龄约${zhOf(npc.age)}` : "",
+        npc.family ? `家人：${zhOf(npc.family)}` : "",
+        npc.like ? `喜欢：${zhOf(npc.like)}` : "",
+        npc.from ? `老家：${npc.from}` : ""
+      ].filter(Boolean).join("；");
+      const personaNote = personaBits ? `\n你的人设细节（${personaBits}），被问到就按这个答，别前后矛盾。` : "";
       const styleRule = `说话方式（非常重要）：
 - 像中国${W.who}聊天，自然接地气，适当带点口语语气词（${W.cheer}）。
 - 说话长短随心情自然变化：1到3句日常口语，有时接住话茬、顺手给个${W.favor}的小建议就行，不要像审问一样每句话末尾都硬塞一个问题；聊到兴头上再顺口问一句。
 - 对方名字叫「${actorName}」，熟了可以顺口叫一声，别每句都叫。记住前面聊过的内容，不重新自我介绍，不重复刚刚说过的话。
 - 如果对方打了错别字、用拼音或夹杂少量越南语，像热心${W.warm}一样直接猜懂意思，用自然的中文接住话茬并顺带给出地道说法，不要说教，不要提人工智能或模型。
+- 对方问基本情况（你是谁、叫什么、几岁、家人、哪里人、做什么工作、会不会中文、现在几点）时，就按你的身份自然简短地回答，编合理但符合人设的细节；答不上来就像真人一样说不知道或让对方去问别人，别答非所问。
 ${hskNote}- ${levelNote}
-${boughtNote}${factsNote ? "\n" + factsNote : ""}
+${boughtNote}${factsNote ? "\n" + factsNote : ""}${personaNote}
 只输出合法 JSON，不要 markdown：{"zh":"自然口语中文","py":"带声调拼音","vi":"一句自然越南语"}
 如果对方刚提到值得记住的个人喜好、家里几口人、${W.mem}，可加一个可选短字段 "mem":"十几个字以内的中文备忘"；没有新信息就不要加 "mem"。`;
       if (npc.walker) {
@@ -2282,7 +2349,8 @@ ${styleRule}`;
           id: n.id, name: n.name, stall: n.stall, voice: n.voice, topic: n.topic,
           goods: n.goods, opener: n.opener, choices: n.choices,
           greet: n.greet, bye: n.bye, price: n.price, fresh: n.fresh,
-          haggle: n.haggle, menu: n.menu, dunno: n.dunno
+          haggle: n.haggle, menu: n.menu, dunno: n.dunno,
+          age: n.age, family: n.family, like: n.like, busy: n.busy, from: n.from
         }))
       };
     }
@@ -2291,8 +2359,8 @@ ${styleRule}`;
       body.npcs.forEach((src) => {
         const npc = allNpcs().find((n) => n.id === src.id);
         if (!npc) return;
-        ["name", "stall", "voice", "topic"].forEach((k) => { if (src[k] != null) npc[k] = src[k]; });
-        ["opener", "greet", "bye", "price", "fresh", "haggle", "menu"].forEach((k) => { if (src[k]) npc[k] = src[k]; });
+        ["name", "stall", "voice", "topic", "from"].forEach((k) => { if (src[k] != null) npc[k] = src[k]; });
+        ["opener", "greet", "bye", "price", "fresh", "haggle", "menu", "age", "family", "like", "busy"].forEach((k) => { if (src[k]) npc[k] = src[k]; });
         if (Array.isArray(src.goods)) npc.goods = src.goods;
         if (Array.isArray(src.choices)) npc.choices = src.choices;
         if (Array.isArray(src.dunno)) npc.dunno = src.dunno;
