@@ -1,5 +1,5 @@
 -- Chạy một lần trong Supabase: SQL Editor → Run.
--- Dự án đang dùng: gibrwrsnpzdyaqwxpyil
+-- Dự án đang dùng: pqildlchryzifdtyzntu
 
 create extension if not exists pgcrypto with schema extensions;
 
