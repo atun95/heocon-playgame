@@ -1073,7 +1073,7 @@ ${styleRule}`;
         </div>
         <div class="sayrow">
           <input id="free" placeholder="自己说一句…" ${busy ? "disabled" : ""}>
-          <button type="button" id="mic" title="Nói tiếng Trung" ${busy ? "disabled" : ""}>🎤</button>
+          <button type="button" id="mic" title="Giữ để nói tiếng Trung" ${busy ? "disabled" : ""}><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z"/></svg></button>
           <button type="button" id="say" ${busy ? "disabled" : ""}>说</button>
         </div>
         <div class="rowbtns">
@@ -1081,7 +1081,10 @@ ${styleRule}`;
         </div>`;
       box.querySelectorAll("[data-i]").forEach((btn) => btn.addEventListener("click", () => pick(npc, Number(btn.dataset.i))));
       box.querySelector("#say").addEventListener("click", () => sendFree(npc));
-      box.querySelector("#mic").addEventListener("click", () => toggleVoice(npc));
+      const micBtn = box.querySelector("#mic");
+      micBtn.addEventListener("pointerdown", (e) => { e.preventDefault(); startVoice(npc); });
+      ["pointerup", "pointercancel", "pointerleave"].forEach((ev) => micBtn.addEventListener(ev, stopVoice));
+      micBtn.addEventListener("contextmenu", (e) => e.preventDefault());
       box.querySelector("#free").addEventListener("keydown", (e) => {
         if (e.key === "Enter") { e.preventDefault(); sendFree(npc); }
       });
@@ -1116,7 +1119,7 @@ ${styleRule}`;
       renderTalk();
     }
     function closeTalk() {
-      if (voiceListening && voiceRec) { try { voiceRec.stop(); } catch (e) {} }
+      stopVoice();
       talking = null;
       pendingSrs = [];
       said = null;
@@ -1139,39 +1142,59 @@ ${styleRule}`;
       renderTalk();
       speak(c.reply.zh);
     }
-    // Voice input: SpeechRecognition (Chrome/Edge), nhan dien tieng Trung zh-CN.
-    let voiceRec = null, voiceListening = false;
+    // Voice input kieu chat: GIU nut mic de ghi am, THA RA la gui.
+    // SpeechRecognition (Chrome/Edge), nhan dien tieng Trung zh-CN.
+    let voiceRec = null, voiceHolding = false, voiceNpc = null;
+    let voiceFinal = "", voiceInterim = "", voiceSent = false;
     function paintMic(on) {
       const m = document.getElementById("mic");
       if (m) m.classList.toggle("rec", on);
     }
-    function toggleVoice(npc) {
+    function startVoice(npc) {
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SR) { toast("Trình duyệt không hỗ trợ nhận diện giọng nói"); return; }
-      if (voiceListening && voiceRec) { voiceRec.stop(); return; }
+      if (voiceHolding) return;
+      voiceNpc = npc; voiceFinal = ""; voiceInterim = ""; voiceSent = false;
       voiceRec = new SR();
       voiceRec.lang = "zh-CN";
       voiceRec.interimResults = true;
-      voiceRec.continuous = false;
-      voiceRec.onstart = () => { voiceListening = true; paintMic(true); };
-      voiceRec.onend = () => { voiceListening = false; paintMic(false); };
+      voiceRec.continuous = true;
+      voiceRec.onstart = () => { voiceHolding = true; paintMic(true); };
+      voiceRec.onend = () => {
+        voiceHolding = false; paintMic(false);
+        const text = (voiceFinal + voiceInterim).trim();
+        voiceInterim = "";
+        if (text && voiceNpc && !voiceSent) {
+          voiceSent = true;
+          const inp = document.getElementById("free");
+          if (inp) inp.value = text;
+          sendFree(voiceNpc);
+        }
+        voiceRec = null; voiceNpc = null;
+      };
       voiceRec.onerror = (e) => {
-        voiceListening = false; paintMic(false);
         if (e.error === "not-allowed" || e.error === "service-not-allowed") toast("Cần cho phép dùng micro");
         else if (e.error !== "aborted" && e.error !== "no-speech") toast("麦克风出错了");
       };
       voiceRec.onresult = (e) => {
-        let finalText = "", interim = "";
-        for (let i = 0; i < e.results.length; i++) {
-          const t = e.results[i][0].transcript;
-          if (e.results[i].isFinal) finalText += t; else interim += t;
+        let interim = "";
+        for (let i = e.resultIndex; i < e.results.length; i++) {
+          const r = e.results[i];
+          const t = r[0].transcript;
+          if (r.isFinal) voiceFinal += t; else interim += t;
         }
+        voiceInterim = interim;
         const inp = document.getElementById("free");
-        if (!inp) return;
-        inp.value = (finalText || interim).trim();
-        if (finalText.trim()) sendFree(npc);
+        if (inp) inp.value = (voiceFinal + interim).trim();
       };
-      try { voiceRec.start(); } catch (e) { toast("打不开麦克风"); }
+      try {
+        voiceRec.start();
+        const rec = voiceRec;
+        setTimeout(() => { if (voiceHolding && voiceRec === rec) stopVoice(); }, 30000);
+      } catch (e) { toast("打不开麦克风"); voiceRec = null; }
+    }
+    function stopVoice() {
+      if (voiceHolding && voiceRec) { try { voiceRec.stop(); } catch (e) {} }
     }
     async function sendFree(npc) {
       const input = document.getElementById("free");
