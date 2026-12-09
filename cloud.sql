@@ -87,8 +87,11 @@ create table if not exists public.market_presence (
   x double precision not null,
   y double precision not null,
   dir text not null,
+  place text not null default 'market',
   updated_at timestamptz not null default now()
 );
+
+alter table public.market_presence add column if not exists place text not null default 'market';
 
 create table if not exists public.market_chat (
   id text primary key,
@@ -250,6 +253,7 @@ declare
   v_pair text;
   v_id text;
   v_dir text;
+  v_place text;
   v_x double precision;
   v_y double precision;
   v_read_at bigint;
@@ -394,11 +398,13 @@ begin
   v_y := least(15 * 48, greatest(0, coalesce((p_payload->>'y')::double precision, 14 * 48)));
   v_dir := coalesce(p_payload->>'dir', 'down');
   if v_dir not in ('up', 'down', 'left', 'right') then v_dir := 'down'; end if;
+  v_place := lower(left(regexp_replace(coalesce(p_payload->>'place', 'market'), '[^a-z0-9_-]', '', 'g'), 24));
+  if v_place = '' then v_place := 'market'; end if;
 
-  insert into public.market_presence(account, actor, x, y, dir, updated_at)
-  values (v_acc, v_actor, v_x, v_y, v_dir, clock_timestamp())
+  insert into public.market_presence(account, actor, x, y, dir, place, updated_at)
+  values (v_acc, v_actor, v_x, v_y, v_dir, v_place, clock_timestamp())
   on conflict (account) do update
-    set actor = excluded.actor, x = excluded.x, y = excluded.y, dir = excluded.dir, updated_at = clock_timestamp();
+    set actor = excluded.actor, x = excluded.x, y = excluded.y, dir = excluded.dir, place = excluded.place, updated_at = clock_timestamp();
 
   delete from public.market_presence where updated_at < clock_timestamp() - interval '12 seconds';
 
@@ -408,11 +414,13 @@ begin
     'name', p.actor,
     'x', p.x,
     'y', p.y,
-    'dir', p.dir
+    'dir', p.dir,
+    'place', p.place
   )), '[]'::jsonb)
   into v_others
   from public.market_presence p
   where p.account <> v_acc
+    and p.place = v_place
     and p.updated_at >= clock_timestamp() - interval '12 seconds';
 
   select coalesce(jsonb_agg(jsonb_build_object(

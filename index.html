@@ -8,11 +8,11 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="市场">
+  <meta name="apple-mobile-web-app-title" content="市场·车站">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <title>市场</title>
+  <title>市场 · 火车站</title>
   <style>
     :root { --ink: #3d2914; --wood: #6b4423; --paper: #fff8ee; color-scheme: light; }
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -304,7 +304,7 @@
         <div id="chatPeers"></div>
         <div id="chatLog"></div>
         <form id="chatForm">
-          <input id="chatInput" maxlength="80" placeholder="Nhắn cho mọi người ở chợ" autocomplete="off">
+          <input id="chatInput" maxlength="80" placeholder="Nhắn cho mọi người…" autocomplete="off">
           <button type="submit">发送</button>
         </form>
       </div>
@@ -333,7 +333,7 @@
   </div>
   <div id="gate">
     <form class="card" id="gateForm">
-      <h2>市场</h2>
+      <h2>市场 · 火车站</h2>
       <p>Đăng nhập bằng tài khoản và mật khẩu.</p>
       <input id="user" placeholder="Tài khoản" autocomplete="username" required>
       <input id="pass" type="password" placeholder="Mật khẩu" autocomplete="current-password" required>
@@ -344,7 +344,7 @@
       </div>
     </form>
     <form class="card" id="regForm" hidden>
-      <h2>市场</h2>
+      <h2>市场 · 火车站</h2>
       <p>Tạo tài khoản. Tên nhân vật hiện trên người của bạn.</p>
       <input id="regUser" placeholder="Tài khoản" autocomplete="username">
       <input id="regPass" type="password" placeholder="Mật khẩu" autocomplete="new-password">
@@ -386,15 +386,35 @@
       "TGG##GGGGGPPGGGGG##GGT",
       "TGGGGGGGGGPPGGGGGGGGGT",
       "TPPPPBPPPPPPPPPPPPPPPT",
-      "TGGGGGGGGGPPGGGGGGGGGT",
+      "TGGGGGGGGGPEGGGGGGGGGT",
       "TTTTTTTTTTTTTTTTTTTTTT"
     ];
     RAW.forEach((row, i) => { if (row.length !== COLS) throw new Error("map " + i); });
-    const MAP = RAW.map((row) => row.split(""));
+    let MAP = RAW.map((row) => row.split(""));
+
+    const STATION_RAW = [
+      "TTTTTTTTTTTTTTTTTTTTTT",
+      "TGGGHHHHHHHHHHHHHHGGGT",
+      "TGGGHHHHHHHHHHHHHHGGGT",
+      "TGGGHHHHHHHHHHHHHHGGGT",
+      "TGGG##PPP##PPPP##PPPPT",
+      "TGGG##PPP##PPPP##PPPPT",
+      "TPPPPPPPPPPPPPPPPPPPPT",
+      "TEPPPPPPPPPPPPPPPPPPPT",
+      "TPPPPPPPPPPPPPPPPPPPPT",
+      "TPPNPPPPPPPPPPPPPPNPPT",
+      "TPPPPPPPPPPPPPPPPPPPPT",
+      "TPPPPPPPPPPPPPPPPPPPPT",
+      "TRRRRRRRRRRRRRRRRRRRRT",
+      "TRRRRRRRRRRRRRRRRRRRRT",
+      "TTTTTTTTTTTTTTTTTTTTTT"
+    ];
+    STATION_RAW.forEach((row, i) => { if (row.length !== COLS) throw new Error("station map " + i); });
+    const STATION_MAP = STATION_RAW.map((row) => row.split(""));
 
     function L(zh, py, vi) { return { zh, py, vi }; }
 
-    const npcs = [
+    const marketNpcs = [
       {
         id: "veg", name: "林阿姨", stall: "菜摊", voice: "热心，爱说哎呀",
         x: 4 * T, y: 3 * T + 36, shirt: "#fff", apron: "#3cb371", hair: "#3a2a22", bun: true,
@@ -704,19 +724,252 @@
         topic: ["鱼", "虾", "新鲜", "买"]
       }
     ];
-    npcs.forEach((n) => {
+
+    const stationNpcs = [
+      {
+        id: "tix", name: "小李", stall: "售票处", voice: "麻利，提醒旅客带证件",
+        x: 5 * T, y: 6 * T + 36, dir: "down", shirt: "#fff", apron: "#3b82f6", hair: "#2a1c14",
+        goods: [
+          { zh: "火车票", keys: ["火车票", "车票", "huochepiao", "chetiao", "票", "piao"], price: "一张一百二", sold: L("好，一张一百二。记得带身份证。", "Hǎo, yì zhāng yìbǎi èr. Jìde dài shēnfènzhèng.", "Được, một vé một trăm hai mươi đồng. Nhớ mang căn cước.") },
+          { zh: "学生票", keys: ["学生票", "xueshengpiao"], price: "一张六十", sold: L("好，学生票六十。要学生证。", "Hǎo, xuéshēng piào liùshí. Yào xuéshēngzhèng.", "Được, vé sinh viên sáu mươi đồng. Cần thẻ sinh viên.") }
+        ],
+        opener: L("你好！去哪儿？车票还有。", "Nǐ hǎo! Qù nǎr? Chēpiào hái yǒu.", "Chào! Đi đâu? Vẫn còn vé."),
+        choices: [
+          { say: L("我要一张去上海的票。", "Wǒ yào yì zhāng qù Shànghǎi de piào.", "Tôi muốn một vé đi Thượng Hải."), reply: L("好，一百二。取票机刷身份证就行。", "Hǎo, yìbǎi èr. Qǔpiào jī shuā shēnfènzhèng jiù xíng.", "Được, một trăm hai mươi. Máy lấy vé quẹt căn cước là được."), item: "火车票" },
+          { say: L("儿童票多少钱？", "Értóng piào duōshao qián?", "Vé trẻ em bao nhiêu?"), reply: L("一米二以下半价，七十。", "Yì mǐ èr yǐxià bànjià, qīshí.", "Dưới 1m2 được nửa giá, bảy mươi.") },
+          { say: L("下午有去广州的车吗？", "Xiàwǔ yǒu qù Guǎngzhōu de chē ma?", "Chiều có tàu đi Quảng Châu không?"), reply: L("两点和四点半都有，看大屏幕。", "Liǎng diǎn hé sì diǎn bàn dōu yǒu, kàn dà píngmù.", "Hai giờ và bốn giờ rưỡi đều có, xem màn hình lớn.") }
+        ],
+        greet: L("你好！买票吗？快点，车不等人。", "Nǐ hǎo! Mǎi piào ma? Kuài diǎn, chē bù děng rén.", "Chào! Mua vé không? Nhanh lên, tàu không chờ đâu."),
+        bye: L("好，拿好票，别迟到。", "Hǎo, ná hǎo piào, bié chídào.", "Được, cầm vé kỹ, đừng trễ."),
+        price: L("火车票一百二，学生票六十，儿童半价。", "Huǒchē piào yìbǎi èr, xuéshēng piào liùshí, értóng bànjià.", "Vé tàu một trăm hai mươi, vé sinh viên sáu mươi, trẻ em nửa giá."),
+        fresh: L("票是今天的，有效。", "Piào shì jīntiān de, yǒuxiào.", "Vé là của hôm nay, còn hiệu lực."),
+        haggle: L("票价是定的，不能少。", "Piàojià shì dìng de, bù néng shǎo.", "Giá vé là cố định, không bớt được."),
+        menu: L("硬座、硬卧，你要哪种？", "Yìngzuò, yìngwò, nǐ yào nǎ zhǒng?", "Ngồi cứng, nằm cứng, cậu lấy loại nào?"),
+        when: L("车次我记不全，看大屏幕或问检票员。", "Chēcì wǒ jì bu quán, kàn dà píngmù huò wèn jiǎnpiào yuán.", "Tôi không nhớ hết giờ tàu, xem màn hình lớn hoặc hỏi nhân viên soát vé."),
+        dunno: [
+          L("这个我不知道，问站务员吧。", "Zhège wǒ bù zhīdào, wèn zhànwùyuán ba.", "Cái này tôi không biết, hỏi nhân viên ga đi."),
+          L("车次表在那边电子屏，你自己看。", "Chēcì biǎo zài nàbiān diànzǐ píng, nǐ zìjǐ kàn.", "Bảng giờ tàu ở màn hình điện tử kia, cậu tự xem.")
+        ],
+        topic: ["票", "车", "点", "块", "买", "要", "站", "身份证"]
+      },
+      {
+        id: "kiosk", name: "周姐", stall: "小卖部", voice: "慢悠悠，什么都卖",
+        x: 16 * T, y: 6 * T + 36, dir: "down", shirt: "#fff", apron: "#f2a2c0", hair: "#6b5648", bun: true,
+        goods: [
+          { zh: "矿泉水", keys: ["矿泉水", "瓶装水", "水", "shuǐ"], price: "两块一瓶", sold: L("好，两块一瓶。冰的还是常温？", "Hǎo, liǎng kuài yì píng. Bīng de háishi chángwēn?", "Được, hai đồng một chai. Lạnh hay thường?") },
+          { zh: "面包", keys: ["面包", "miànbāo"], price: "三块一个", sold: L("好，三块。路上吃，别饿着。", "Hǎo, sān kuài. Lùshang chī, bié èzhe.", "Được, ba đồng. Ăn trên đường, đừng đói.") },
+          { zh: "饼干", keys: ["饼干", "bǐnggān"], price: "五块一包", sold: L("好，五块一包。解馋正好。", "Hǎo, wǔ kuài yì bāo. Jiěchán zhèng hǎo.", "Được, năm đồng một gói. Ăn vặt vừa hay.") }
+        ],
+        opener: L("旅客，喝点什么？水、面包都有。", "Lǚkè, hē diǎn shénme? Shuǐ, miànbāo dōu yǒu.", "Khách ơi, uống gì không? Có nước, bánh mì."),
+        choices: [
+          { say: L("矿泉水多少钱？", "Kuàngquánshuǐ duōshao qián?", "Nước khoáng bao nhiêu?"), reply: L("两块一瓶，冰的在冰柜。", "Liǎng kuài yì píng, bīng de zài bīngguì.", "Hai đồng một chai, loại lạnh ở tủ đá.") },
+          { say: L("我买一个面包。", "Wǒ mǎi yí gè miànbāo.", "Tôi mua một cái bánh mì."), reply: L("好，三块。路上吃吧。", "Hǎo, sān kuài. Lùshang chī ba.", "Được, ba đồng. Ăn trên đường nhé."), item: "面包" },
+          { say: L("有什么吃的？", "Yǒu shénme chī de?", "Có gì ăn không?"), reply: L("面包、饼干，还有水。饿了就吃点。", "Miànbāo, bǐnggān, hái yǒu shuǐ. È le jiù chī diǎn.", "Bánh mì, bánh quy, còn có nước. Đói thì ăn chút.") }
+        ],
+        greet: L("你好呀，赶车吗？买点吃的？", "Nǐ hǎo ya, gǎn chē ma? Mǎi diǎn chī de?", "Chào cậu, đuổi tàu à? Mua ít đồ ăn không?"),
+        bye: L("好，慢走，车别误了。", "Hǎo, màn zǒu, chē bié wù le.", "Được, đi thong thả, đừng lỡ tàu."),
+        price: L("水两块，面包三块，饼干五块。", "Shuǐ liǎng kuài, miànbāo sān kuài, bǐnggān wǔ kuài.", "Nước hai, bánh mì ba, bánh quy năm đồng."),
+        fresh: L("都是新到的，你看日期。", "Dōu shì xīn dào de, nǐ kàn rìqī.", "Đều mới về, cậu xem hạn dùng."),
+        haggle: L("零食就这个价啦。", "Língshí jiù zhège jià la.", "Đồ ăn vặt giá này thôi."),
+        menu: L("水、面包、饼干，你要哪个？", "Shuǐ, miànbāo, bǐnggān, nǐ yào nǎge?", "Nước, bánh mì, bánh quy, lấy món nào?"),
+        dunno: [
+          L("这个我不清楚，我就管货架。", "Zhège wǒ bù qīngchu, wǒ jiù guǎn huòjià.", "Cái này tôi không rõ, tôi chỉ trông kệ hàng."),
+          L("你问检票口吧，我卖零食的。", "Nǐ wèn jiǎnpiào kǒu ba, wǒ mài língshí de.", "Cậu hỏi cổng soát vé đi, tôi bán đồ ăn vặt.")
+        ],
+        topic: ["水", "面包", "饼干", "块", "买", "吃", "饿"]
+      },
+      {
+        id: "noodle", name: "刘师傅", stall: "面摊", voice: "热情，手快，面讲究",
+        x: 10 * T, y: 6 * T + 36, dir: "down", shirt: "#fff", apron: "#e07a3d", hair: "#2a1c14",
+        goods: [
+          { zh: "牛肉面", keys: ["牛肉面", "niuroumian", "面", "miàn"], price: "十五块一碗", sold: L("好，十五块。汤是老汤，放心。", "Hǎo, shíwǔ kuài. Tāng shì lǎo tāng, fàngxīn.", "Được, mười lăm đồng. Nước dùng là nước dùng lâu năm, yên tâm.") },
+          { zh: "茶叶蛋", keys: ["茶叶蛋", "茶叶", "蛋", "dàn"], price: "三块一个", sold: L("好，三块。卤得透。", "Hǎo, sān kuài. Lǔ de tòu.", "Được, ba đồng. Om sẫm đậm.") },
+          { zh: "豆浆", keys: ["豆浆", "dòujiāng"], price: "两块一杯", sold: L("好，两块。趁热喝。", "Hǎo, liǎng kuài. Chèn rè hē.", "Được, hai đồng. Uống nóng nhé.") }
+        ],
+        opener: L("饿了吧？牛肉面、茶叶蛋，热乎的！", "È le ba? Niúròu miàn, cháyè dàn, rèhu de!", "Đói rồi à? Mì bò, trứng trà, nóng hổi!"),
+        choices: [
+          { say: L("牛肉面多少钱？", "Niúròu miàn duōshao qián?", "Mì bò bao nhiêu?"), reply: L("十五块一碗，加蛋另算。", "Shíwǔ kuài yì wǎn, jiā dàn lìng suàn.", "Mười lăm đồng một tô, thêm trứng tính riêng.") },
+          { say: L("我买一碗牛肉面。", "Wǒ mǎi yì wǎn niúròu miàn.", "Tôi mua một tô mì bò."), reply: L("好，十五块。带走还是坐下？", "Hǎo, shíwǔ kuài. Dàizǒu háishi zuò xià?", "Được, mười lăm đồng. Mang đi hay ngồi ăn?"), item: "牛肉面" },
+          { say: L("面好吃吗？", "Miàn hǎochī ma?", "Mì ngon không?"), reply: L("现拉的面，老汤底，赶车吃正好。", "Xiàn lā de miàn, lǎo tāngdǐ, gǎn chē chī zhèng hǎo.", "Mì kéo tươi, nước dùng lâu năm, ăn trước khi lên tàu vừa hay.") }
+        ],
+        greet: L("来啦！赶时间还是坐下吃？", "Lái la! Gǎn shíjiān háishi zuò xià chī?", "Tới rồi! Vội hay ngồi ăn?"),
+        bye: L("好，慢走，别误了车！", "Hǎo, màn zǒu, bié wù le chē!", "Được, đi thong thả, đừng lỡ tàu!"),
+        price: L("牛肉面十五，茶叶蛋三块，豆浆两块。", "Niúròu miàn shíwǔ, cháyè dàn sān kuài, dòujiāng liǎng kuài.", "Mì bò mười lăm, trứng trà ba, sữa đậu hai đồng."),
+        fresh: L("面是现拉的，汤是老汤。", "Miàn shì xiàn lā de, tāng shì lǎo tāng.", "Mì là kéo tươi, nước dùng lâu năm."),
+        haggle: L("食堂价，不能再少。", "Shítáng jià, bù néng zài shǎo.", "Giá căng tin, không bớt được."),
+        menu: L("牛肉面还是汤面？茶叶蛋也有。", "Niúròu miàn háishi tāngmiàn? Cháyè dàn yě yǒu.", "Mì bò hay mì nước? Có cả trứng trà."),
+        dunno: [
+          L("这个我不知道，我就管厨房。", "Zhège wǒ bù zhīdào, wǒ jiù guǎn chúfáng.", "Cái này tôi không biết, tôi chỉ trông bếp."),
+          L("菜谱我可背不下来，尝尝就知道。", "Càipǔ wǒ kě bèi bu xiàlai, chángtang jiù zhīdào.", "Tôi không thuộc thực đơn đâu, nếm thử là biết.")
+        ],
+        topic: ["面", "饭", "饿", "热", "块", "吃", "蛋", "汤"]
+      },
+      {
+        id: "porter", name: "小马", stall: "搬运行李的", voice: "力气大，热心", walker: true,
+        x: 16 * T, y: 8 * T + 24, dir: "left", shirt: "#f2b84b", hair: "#2a1c14", hat: true,
+        route: [[16, 7], [6, 7], [6, 10], [16, 10]], wi: 0,
+        goods: [],
+        opener: L("师傅，需要搬行李吗？五块一件。", "Shīfu, xūyào bān xíngli ma? Wǔ kuài yí jiàn.", "Chú ơi, cần khuân hành lý không? Năm đồng một kiện."),
+        choices: [
+          { say: L("你能帮我搬吗？", "Nǐ néng bāng wǒ bān ma?", "Chú giúp tôi khuân được không?"), reply: L("能！五块一件，重的也不怕。", "Néng! Wǔ kuài yí jiàn, zhòng de yě bù pà.", "Được! Năm đồng một kiện, nặng cũng không sợ.") },
+          { say: L("去哪个站台？", "Qù nǎge zhàntái?", "Đi sân ga nào?"), reply: L("二站台，跟我来就行。", "Èr zhàntái, gēn wǒ lái jiù xíng.", "Sân ga số hai, đi theo tôi là được.") },
+          { say: L("行李很多怎么办？", "Xíngli hěn duō zěnme bàn?", "Hành lý nhiều thì sao?"), reply: L("没事，我力气大，一次能拿三件。", "Méi shì, wǒ lìqi dà, yí cì néng ná sān jiàn.", "Không sao, tôi khỏe, một lần xách ba kiện.") }
+        ],
+        greet: L("师傅！行李重不重？我帮你拿。", "Shīfu! Xíngli zhòng bu zhòng? Wǒ bāng nǐ ná.", "Chú ơi! Hành lý nặng không? Tôi khuân cho."),
+        bye: L("好嘞，师傅，车不等人！", "Hǎo lei, shīfu, chē bù děng rén!", "Được, chú ơi, tàu không chờ đâu!"),
+        price: L("小件五块，大件十块。", "Xiǎojiàn wǔ kuài, dàjiàn shí kuài.", "Kiện nhỏ năm đồng, kiện to mười đồng."),
+        fresh: L("我天天搬，手不疼。", "Wǒ tiāntiān bān, shǒu bù téng.", "Ngày nào tôi cũng khuân, tay không đau."),
+        haggle: L("力气活，就这个价。", "Lìqi huó, jiù zhège jià.", "Việc nặng, giá này thôi."),
+        menu: L("行李多不多？我给你算算。", "Xíngli duō bu duō? Wǒ gěi nǐ suàn suàn.", "Hành lý nhiều không? Tôi tính cho."),
+        dunno: [
+          L("车次我记不住，你看电子屏。", "Chēcì wǒ jì bu zhù, nǐ kàn diànzǐ píng.", "Tôi không nhớ giờ tàu, cậu xem màn hình đi."),
+          L("这个我说不好，问站务员吧。", "Zhège wǒ shuō bù hǎo, wèn zhànwùyuán ba.", "Cái này tôi không rõ, hỏi nhân viên ga đi.")
+        ],
+        topic: ["行李", "搬", "站", "车", "块", "要"]
+      },
+      {
+        id: "rain", name: "小雨", stall: "等车的", voice: "学生，紧张，要考试", walker: true,
+        x: 4 * T, y: 8 * T + 24, dir: "right", shirt: "#7ec8ea", hair: "#2a1c14",
+        route: [[4, 8], [12, 8], [12, 11], [4, 11]], wi: 0,
+        goods: [],
+        opener: L("哎，你也坐这趟车吗？", "Āi, nǐ yě zuò zhè tàng chē ma?", "Này, cậu cũng đi chuyến này à?"),
+        choices: [
+          { say: L("你去哪儿？", "Nǐ qù nǎr?", "Cậu đi đâu?"), reply: L("去省城考试，紧张死了。", "Qù shěngchéng kǎoshì, jǐnzhāng sǐ le.", "Đi tỉnh thi, căng thẳng chết đi được.") },
+          { say: L("几点开车？", "Jǐ diǎn kāichē?", "Mấy giờ tàu chạy?"), reply: L("九点半，还有半小时。", "Jiǔ diǎn bàn, hái yǒu bàn xiǎoshí.", "Chín giờ rưỡi, còn nửa tiếng.") },
+          { say: L("我帮你拿行李？", "Wǒ bāng nǐ ná xíngli?", "Tôi giúp cậu xách hành lý không?"), reply: L("不用啦，谢谢，我就一个包。", "Bú yòng la, xièxie, wǒ jiù yí gè bāo.", "Không cần, cảm ơn, tôi chỉ có một cặp.") }
+        ],
+        greet: L("你好！一起等车吗？", "Nǐ hǎo! Yìqǐ děng chē ma?", "Chào! Cùng chờ tàu không?"),
+        bye: L("那我先走了，别误了车！", "Nà wǒ xiān zǒu le, bié wù le chē!", "Thế tôi đi trước, đừng lỡ tàu nhé!"),
+        price: L("我不太懂票价，你问小李吧。", "Wǒ bú tài dǒng piàojià, nǐ wèn Xiǎo Lǐ ba.", "Tôi không rõ giá vé, cậu hỏi anh Lý đi."),
+        fresh: L("我紧张得吃不下饭。", "Wǒ jǐnzhāng de chī bu xià fàn.", "Tôi căng thẳng không ăn nổi."),
+        haggle: L("考试重要，钱不是问题。", "Kǎoshì zhòngyào, qián bú shì wèntí.", "Thi quan trọng, tiền không thành vấn đề."),
+        menu: L("你也赶车？去哪儿呀？", "Nǐ yě gǎn chē? Qù nǎr ya?", "Cậu cũng đuổi tàu? Đi đâu thế?"),
+        dunno: [
+          L("这个我也不清楚，我们都是乘客。", "Zhège wǒ yě bù qīngchu, wǒmen dōu shì chéngkè.", "Cái này tôi cũng không rõ, chúng ta đều là hành khách."),
+          L("问工作人员吧，我也是来考试的。", "Wèn gōngzuò rényuán ba, wǒ yě shì lái kǎoshì de.", "Hỏi nhân viên đi, tôi cũng đi thi thôi.")
+        ],
+        topic: ["车", "考试", "紧张", "票", "站", "几点"]
+      },
+      {
+        id: "chen", name: "老陈", stall: "等车的", voice: "退休，慢慢悠悠，想儿子", walker: true,
+        x: 5 * T, y: 6 * T + 24, dir: "left", shirt: "#d6c4a8", hair: "#6b5648",
+        route: [[5, 6], [16, 6], [16, 11], [5, 11]], wi: 0,
+        goods: [],
+        opener: L("慢点走，别着急，车还没来。", "Màn diǎn zǒu, bié zháojí, chē hái méi lái.", "Đi chậm thôi, đừng vội, tàu chưa tới."),
+        choices: [
+          { say: L("您去哪里？", "Nín qù nǎlǐ?", "Ông đi đâu?"), reply: L("去儿子家，他在南方工作。", "Qù érzi jiā, tā zài nánfāng gōngzuò.", "Đi nhà con trai, nó làm việc ở miền Nam.") },
+          { say: L("坐了多久车？", "Zuòle duōjiǔ chē?", "Đi tàu bao lâu?"), reply: L("两个小时，不远，看看风景。", "Liǎng gè xiǎoshí, bù yuǎn, kànkan fēngjǐng.", "Hai tiếng, không xa, ngắm phong cảnh.") },
+          { say: L("您带的什么？", "Nín dài de shénme?", "Ông mang gì thế?"), reply: L("点心，给儿媳妇带的。", "Diǎnxin, gěi érxífù dài de.", "Bánh kẹo, mang cho con dâu.") }
+        ],
+        greet: L("小伙子，来啦。坐会儿吧。", "Xiǎohuǒzi, lái la. Zuò huìr ba.", "Cậu tới rồi. Ngồi chút đi."),
+        bye: L("好，你去吧，我再看看表。", "Hǎo, nǐ qù ba, wǒ zài kànkan biǎo.", "Được, cậu đi đi, tôi xem đồng hồ thêm."),
+        price: L("我不买东西，就看看。", "Wǒ bù mǎi dōngxi, jiù kànkan.", "Tôi không mua gì, chỉ xem thôi."),
+        fresh: L("这火车站真热闹。", "Zhè huǒchēzhàn zhēn rènao.", "Ga tàu này náo nhiệt thật."),
+        haggle: L("我不还价，我就看看。", "Wǒ bù huánjià, wǒ jiù kànkan.", "Tôi không mặc cả, chỉ xem thôi."),
+        menu: L("你也是坐车？去哪儿？", "Nǐ yě shì zuò chē? Qù nǎr?", "Cậu cũng đi tàu? Đi đâu?"),
+        dunno: [
+          L("我老了，记性不好。", "Wǒ lǎo le, jìxìng bù hǎo.", "Tôi già rồi, trí nhớ kém."),
+          L("你问年轻人吧，我不懂这些。", "Nǐ wèn niánqīng rén ba, wǒ bù dǒng zhèxiē.", "Cậu hỏi người trẻ đi, tôi không hiểu mấy cái này.")
+        ],
+        topic: ["儿子", "车", "站", "慢", "几点"]
+      },
+      {
+        id: "wang", name: "王叔", stall: "等车的", voice: "带零食，爱攀谈", walker: true,
+        x: 2 * T, y: 7 * T + 24, dir: "right", shirt: "#7d9b76", hair: "#4a382c",
+        route: [[2, 7], [8, 7], [8, 10], [2, 10]], wi: 0,
+        goods: [],
+        opener: L("这瓜子不错，带上火车吃。", "Zhè guāzi búcuò, dàishang huǒchē chī.", "Hạt dưa này ngon, mang lên tàu ăn."),
+        choices: [
+          { say: L("您坐哪趟车？", "Nín zuò nǎ tàng chē?", "Ông đi chuyến nào?"), reply: L("去邻省看老朋友，下午的车。", "Qù línshěng kàn lǎo péngyou, xiàwǔ de chē.", "Đi tỉnh lân cận thăm bạn già, chuyến chiều.") },
+          { say: L("瓜子多少钱？", "Guāzi duōshao qián?", "Hạt dưa bao nhiêu?"), reply: L("小卖部五块一包，不贵。", "Xiǎomàibù wǔ kuài yì bāo, bù guì.", "Quầy tạp hóa năm đồng một gói, không đắt.") },
+          { say: L("坐车久吗？", "Zuò chē jiǔ ma?", "Đi tàu lâu không?"), reply: L("四个小时，吃点瓜子打发时间。", "Sì gè xiǎoshí, chī diǎn guāzi dǎfa shíjiān.", "Bốn tiếng, ăn chút hạt dưa giết thời gian.") }
+        ],
+        greet: L("小兄弟，买瓜子吗？", "Xiǎo xiōngdì, mǎi guāzi ma?", "Cậu em, mua hạt dưa không?"),
+        bye: L("好嘞，回见！", "Hǎo lei, huíjiàn!", "Được, hẹn gặp lại!"),
+        price: L("我问过了，瓜子五块。", "Wǒ wèn guo le, guāzi wǔ kuài.", "Tôi hỏi rồi, hạt dưa năm đồng."),
+        fresh: L("瓜子是新炒的，很香。", "Guāzi shì xīn chǎo de, hěn xiāng.", "Hạt dưa mới rang, thơm lắm."),
+        haggle: L("五块钱，还能少吗？", "Wǔ kuài qián, hái néng shǎo ma?", "Năm đồng, bớt được sao?"),
+        menu: L("你吃瓜子还是吃面包？", "Nǐ chī guāzi háishi chī miànbāo?", "Cậu ăn hạt dưa hay bánh mì?"),
+        dunno: [
+          L("这个我不懂，我就爱吃瓜子。", "Zhège wǒ bù dǒng, wǒ jiù ài chī guāzi.", "Cái này tôi không hiểu, tôi chỉ thích ăn hạt dưa."),
+          L("问小卖部的周姐吧。", "Wèn xiǎomàibù de Zhōu jiě ba.", "Hỏi chị Chu quầy tạp hóa đi.")
+        ],
+        topic: ["瓜子", "吃", "车", "块", "站", "面包"]
+      },
+      {
+        id: "fang2", name: "小芳", stall: "等车的", voice: "妈妈，带孩子，忙", walker: true,
+        x: 13 * T, y: 7 * T + 24, dir: "right", shirt: "#c084fc", hair: "#3a2a22",
+        route: [[13, 7], [19, 7], [19, 10], [13, 10]], wi: 0,
+        goods: [],
+        opener: L("哎呀，孩子要上厕所！", "Āiyā, háizi yào shàng cèsuǒ!", "Ối, con muốn đi vệ sinh!"),
+        choices: [
+          { say: L("需要帮忙吗？", "Xūyào bāngmáng ma?", "Cần giúp không?"), reply: L("谢谢！车厢里就有，马上回来。", "Xièxie! Chēxiāng lǐ jiù yǒu, mǎshàng huílai.", "Cảm ơn! Trong toa tàu có, tôi quay lại ngay.") },
+          { say: L("您坐几号车？", "Nín zuò jǐ hào chē?", "Cô đi toa mấy?"), reply: L("三号车，儿童票我买好了。", "Sān hào chē, értóng piào wǒ mǎi hǎo le.", "Toa số ba, vé trẻ em tôi mua rồi.") },
+          { say: L("孩子多大？", "Háizi duō dà?", "Con bao nhiêu tuổi?"), reply: L("三岁，坐火车可兴奋了。", "Sān suì, zuò huǒchē kě xīngfèn le.", "Ba tuổi, đi tàu hào hứng lắm.") }
+        ],
+        greet: L("你好！借过一下，孩子要过道。", "Nǐ hǎo! Jiè guo yíxià, háizi yào guòdào.", "Chào! Cho tôi qua chút, con cần lối đi."),
+        bye: L("不好意思啊，孩子闹。再见！", "Bù hǎo yìsi a, háizi nào. Zàijiàn!", "Xin lỗi nhé, con quấy. Tạm biệt!"),
+        price: L("我不买东西，赶着上车。", "Wǒ bù mǎi dōngxi, gǎnzhe shàng chē.", "Tôi không mua gì, đang đuổi lên tàu."),
+        fresh: L("孩子一上车就不下来了。", "Háizi yì shàng chē jiù bù xiàlai le.", "Con lên tàu là không chịu xuống nữa."),
+        haggle: L("没空还价，孩子等不及了。", "Méi kòng huánjià, háizi děng bu jí le.", "Không rảnh mặc cả, con không đợi được."),
+        menu: L("您慢点，不着急。", "Nín màn diǎn, bù zháojí.", "Cô từ từ, không vội."),
+        dunno: [
+          L("这个我不知道，我带孩子呢。", "Zhège wǒ bù zhīdào, wǒ dài háizi ne.", "Cái này tôi không biết, tôi đang trông con."),
+          L("问工作人员吧，我顾不上。", "Wèn gōngzuò rényuán ba, wǒ gù bu shàng.", "Hỏi nhân viên đi, tôi không rảnh.")
+        ],
+        topic: ["孩子", "车", "票", "站", "等"]
+      }
+    ];
+    stationNpcs.forEach((n) => { n.world = "station"; });
+    marketNpcs.forEach((n) => { n.world = "market"; });
+
+    const SCENES = {
+      market: {
+        map: MAP,
+        npcs: marketNpcs,
+        stallLook: {
+          "3,1": { a: "#e85d4c", b: "#fff8ee", sign: "菜", dots: ["#3cb371", "#8fd16a", "#d84a4a"] },
+          "17,1": { a: "#c4473a", b: "#fff8ee", sign: "肉", dots: ["#e07a7a", "#f2b2b2"] },
+          "3,5": { a: "#f4f0e6", b: "#fff8ee", sign: "豆", dots: ["#f7f3ea", "#e7d7a1"] },
+          "17,5": { a: "#e07a3d", b: "#fff8ee", sign: "吃", dots: ["#f2b84b", "#c4473a"] },
+          "3,9": { a: "#f2b84b", b: "#fff8ee", sign: "果", dots: ["#e23d3d", "#f2d04b", "#7b4bb5"] },
+          "17,9": { a: "#4aa3d8", b: "#fff8ee", sign: "鱼", dots: ["#7ec8ea", "#f0a0a0"] }
+        },
+        sign: { x: 8.2 * T, y: 12.15 * T, text: "市场" },
+        spawn: { c: 11, r: 12 },
+        chatName: "chợ",
+        trees: true,
+        doors: {
+          "11,13": { to: "station", label: "火车站", labelVi: "ga tàu", spawn: { c: 10, r: 10 } }
+        }
+      },
+      station: {
+        map: STATION_MAP,
+        npcs: stationNpcs,
+        stallLook: {
+          "4,4": { a: "#4aa3d8", b: "#fff8ee", sign: "票", dots: ["#3b82f6", "#f2b84b", "#e85d4c"] },
+          "9,4": { a: "#e07a3d", b: "#fff8ee", sign: "面", dots: ["#f2b84b", "#3cb371", "#c4473a"] },
+          "15,4": { a: "#f2a2c0", b: "#fff8ee", sign: "卖", dots: ["#7ec8ea", "#f2b84b", "#f2a2c0"] }
+        },
+        sign: { x: 13 * T, y: 4.15 * T, text: "车站" },
+        spawn: { c: 10, r: 10 },
+        chatName: "ga tàu",
+        trees: false,
+        hallSign: "火车站",
+        doors: {
+          "1,7": { to: "market", label: "市场", labelVi: "chợ", spawn: { c: 11, r: 12 } }
+        }
+      }
+    };
+    function allNpcs() { return marketNpcs.concat(stationNpcs); }
+    allNpcs().forEach((n) => {
       n.history = [];
       if (n.route) n.route = n.route.map(([c, r]) => ({ x: (c + 0.5) * T, y: (r + 0.5) * T }));
     });
-
-    const stallLook = {
-      "3,1": { a: "#e85d4c", b: "#fff8ee", sign: "菜", dots: ["#3cb371", "#8fd16a", "#d84a4a"] },
-      "17,1": { a: "#c4473a", b: "#fff8ee", sign: "肉", dots: ["#e07a7a", "#f2b2b2"] },
-      "3,5": { a: "#f4f0e6", b: "#fff8ee", sign: "豆", dots: ["#f7f3ea", "#e7d7a1"] },
-      "17,5": { a: "#e07a3d", b: "#fff8ee", sign: "吃", dots: ["#f2b84b", "#c4473a"] },
-      "3,9": { a: "#f2b84b", b: "#fff8ee", sign: "果", dots: ["#e23d3d", "#f2d04b", "#7b4bb5"] },
-      "17,9": { a: "#4aa3d8", b: "#fff8ee", sign: "鱼", dots: ["#7ec8ea", "#f0a0a0"] }
-    };
+    let sceneId = "market";
+    let sceneDef = SCENES.market;
+    let npcs = marketNpcs;
+    let stallLook = SCENES.market.stallLook;
 
     const canvas = document.getElementById("view");
     const ctx = canvas.getContext("2d");
@@ -724,7 +977,7 @@
     let zoomChoice = null;
     const ZOOM_MAX = 3;
     const keys = {};
-    const player = { x: 11 * T, y: 12 * T + 28, dir: "up", walk: 0, shirt: "#3b82f6", hair: "#3a2a22" };
+    const player = { x: (sceneDef.spawn.c + 0.5) * T, y: (sceneDef.spawn.r + 0.5) * T, dir: "up", walk: 0, shirt: "#3b82f6", hair: "#3a2a22" };
     const others = [];
     const SHIRTS = ["#e85d4c", "#3cb371", "#f2b84b", "#7b4bb5", "#4aa3d8", "#f2a2c0", "#d97706", "#0f766e"];
     const basket = [];
@@ -756,7 +1009,7 @@
     function solidAt(x, y) {
       const c = Math.floor(x / T), r = Math.floor(y / T);
       if (c < 0 || r < 0 || c >= COLS || r >= ROWS) return true;
-      return "T#BW".includes(MAP[r][c]);
+      return "T#BWRHNV".includes(MAP[r][c]);
     }
     function blocked(x, y) {
       const w = 11, h = 7;
@@ -794,6 +1047,7 @@
     function paint(color) { ctx.fillStyle = color; ctx.fill(); ctx.strokeStyle = "#3d2914"; ctx.lineWidth = 3; ctx.stroke(); }
 
     function drawFloor() {
+      const station = sceneId === "station";
       for (let r = 0; r < ROWS; r++) {
         for (let c = 0; c < COLS; c++) {
           const t = MAP[r][c];
@@ -805,13 +1059,27 @@
             ctx.beginPath();
             ctx.ellipse(x + 16, y + 20, 8, 3, 0, 0, 7);
             ctx.fill();
-          } else if (t === "P" || t === "B") {
-            ctx.fillStyle = ((c + r) % 2) ? "#f0d7a2" : "#e7c78a";
+          } else if (t === "P" || t === "B" || t === "E" || t === "N") {
+            ctx.fillStyle = ((c + r) % 2) ? (station ? "#d3c9b4" : "#f0d7a2") : (station ? "#c9bfa6" : "#e7c78a");
+            ctx.fillRect(x, y, T, T);
+          } else if (t === "R") {
+            ctx.fillStyle = "#5d6470";
+            ctx.fillRect(x, y, T, T);
+            ctx.fillStyle = "#8b93a1";
+            for (let i = 0; i < 4; i++) ctx.fillRect(x + 4 + i * 12, y + 6, 5, T - 12);
+            ctx.fillStyle = "#dfe5ee";
+            ctx.fillRect(x, y + 12, T, 4);
+            ctx.fillRect(x, y + 32, T, 4);
+          } else if (t === "V") {
+            ctx.fillStyle = "#4a4f5a";
+            ctx.fillRect(x, y, T, T);
+          } else if (t === "H") {
+            ctx.fillStyle = ((c + r) % 2) ? "#b9b0a0" : "#aea58f";
             ctx.fillRect(x, y, T, T);
           } else {
-            ctx.fillStyle = ((c + r) % 2) ? "#74c466" : "#67b85a";
+            ctx.fillStyle = ((c + r) % 2) ? (station ? "#b3aa97" : "#74c466") : (station ? "#a89e89" : "#67b85a");
             ctx.fillRect(x, y, T, T);
-            if (t === "G" && (c * 3 + r) % 5 === 0) {
+            if (!station && t === "G" && (c * 3 + r) % 5 === 0) {
               ctx.fillStyle = "rgba(255,255,255,.28)";
               ctx.fillRect(x + 14, y + 18, 3, 8);
               ctx.fillRect(x + 20, y + 16, 3, 8);
@@ -914,7 +1182,8 @@
     }
 
     function drawSign() {
-      const x = 8.2 * T, y = 12.15 * T;
+      const s = sceneDef.sign;
+      const x = s.x, y = s.y;
       ctx.fillStyle = "#8a5a32";
       ctx.fillRect(x + 16, y, 6, 28);
       roundRect(x, y - 18, 40, 22, 6);
@@ -922,7 +1191,106 @@
       ctx.fillStyle = "#3d2914";
       ctx.font = "800 14px Microsoft YaHei, Segoe UI";
       ctx.textAlign = "center";
-      ctx.fillText("市场", x + 20, y - 2);
+      ctx.fillText(s.text, x + 20, y - 2);
+    }
+    function drawHall(c, r) {
+      let w = 0;
+      while (MAP[r][c + w] === "H") w++;
+      let h = 0;
+      while (r + h < ROWS && MAP[r + h][c] === "H") h++;
+      const x = c * T, y = r * T, W = w * T, H = h * T;
+      roundRect(x + 6, y + 14, W - 12, H - 18, 10);
+      ctx.fillStyle = "#e8ddc8"; ctx.fill(); ctx.strokeStyle = "#3d2914"; ctx.lineWidth = 3; ctx.stroke();
+      roundRect(x, y, W, 30, 8);
+      ctx.fillStyle = "#8a4b3a"; ctx.fill(); ctx.stroke();
+      roundRect(x + W / 2 - 44, y + 5, 88, 22, 6);
+      ctx.fillStyle = "#fff8ee"; ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#3d2914";
+      ctx.font = "800 15px Microsoft YaHei, Segoe UI";
+      ctx.textAlign = "center";
+      ctx.fillText(sceneDef.hallSign || "火车站", x + W / 2, y + 21);
+      for (let wx = x + 30; wx < x + W - 40; wx += 72) {
+        roundRect(wx, y + 52, 34, 26, 4);
+        ctx.fillStyle = "#bcd7ea"; ctx.fill(); ctx.stroke();
+      }
+      roundRect(x + W / 2 - 22, y + H - 42, 44, 36, 6);
+      ctx.fillStyle = "#7a5a3a"; ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#fff8ee";
+      ctx.font = "800 12px Microsoft YaHei, Segoe UI";
+      ctx.fillText("进站", x + W / 2, y + H - 20);
+    }
+    function drawBench(c, r) {
+      const x = c * T, y = r * T;
+      roundRect(x + 6, y + 10, T - 12, 12, 5);
+      ctx.fillStyle = "#a5713f"; ctx.fill(); ctx.strokeStyle = "#3d2914"; ctx.lineWidth = 3; ctx.stroke();
+      roundRect(x + 6, y + 26, T - 12, 10, 5);
+      ctx.fillStyle = "#8a5a32"; ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#5d3a1e";
+      ctx.fillRect(x + 10, y + 36, 5, 8);
+      ctx.fillRect(x + T - 15, y + 36, 5, 8);
+    }
+    function drawDoor(c, r) {
+      const d = sceneDef.doors[c + "," + r];
+      const x = c * T, y = r * T;
+      ctx.fillStyle = "rgba(126,200,234,.30)";
+      ctx.beginPath();
+      ctx.ellipse(x + T / 2, y + T - 7, T * 0.36, 7, 0, 0, 7);
+      ctx.fill();
+      ctx.fillStyle = "#8a5a32";
+      ctx.strokeStyle = "#3d2914"; ctx.lineWidth = 3;
+      ctx.fillRect(x + 3, y + 6, 10, T - 10); ctx.strokeRect(x + 3, y + 6, 10, T - 10);
+      ctx.fillRect(x + T - 13, y + 6, 10, T - 10); ctx.strokeRect(x + T - 13, y + 6, 10, T - 10);
+      roundRect(x - 4, y - 2, T + 8, 16, 5);
+      ctx.fillStyle = "#a5713f"; ctx.fill(); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x + T / 2 - 12, y + 14); ctx.lineTo(x + T / 2 - 12, y + 20);
+      ctx.moveTo(x + T / 2 + 12, y + 14); ctx.lineTo(x + T / 2 + 12, y + 20);
+      ctx.stroke();
+      roundRect(x + 6, y + 20, T - 12, 24, 5);
+      ctx.fillStyle = "#fff8ee"; ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#3d2914";
+      ctx.font = "800 11px Microsoft YaHei, Segoe UI";
+      ctx.textAlign = "center";
+      ctx.fillText((d && d.label) || "出", x + T / 2, y + 31);
+      if (d && d.labelVi) {
+        ctx.font = "600 8.5px Segoe UI, sans-serif";
+        ctx.fillStyle = "#6b5344";
+        ctx.fillText(d.labelVi, x + T / 2, y + 40);
+      }
+    }
+    function drawTrain() {
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          if (MAP[r][c] !== "V" || (r > 0 && MAP[r - 1][c] === "V")) continue;
+          let w = 0;
+          while (c + w < COLS && MAP[r][c + w] === "V") w++;
+          const x = c * T - 8, y = r * T - 12, W = w * T + 16, H = 2 * T + 24;
+          roundRect(x, y, W, H, 14);
+          ctx.fillStyle = "#f2b84b"; ctx.fill(); ctx.strokeStyle = "#3d2914"; ctx.lineWidth = 4; ctx.stroke();
+          ctx.fillStyle = "#3b82f6";
+          ctx.fillRect(x + 4, y + H * 0.55, W - 8, 12);
+          ctx.fillStyle = "#fff8ee";
+          for (let wx = x + 22; wx < x + W - 30; wx += 64) {
+            roundRect(wx, y + 16, 30, 22, 4);
+            ctx.fill(); ctx.stroke();
+          }
+          ctx.fillStyle = "#3d2914";
+          for (let dx = x + 60; dx < x + W - 50; dx += 160) {
+            roundRect(dx, y + 16, 16, H - 44, 4);
+            ctx.fillStyle = "#e8ddc8"; ctx.fill(); ctx.stroke();
+            ctx.fillStyle = "#3d2914";
+          }
+          ctx.fillStyle = "#2f3542";
+          ctx.fillRect(x + 6, y + H - 12, W - 12, 8);
+        }
+      }
+    }
+    function drawCurb(c, r) {
+      const x = c * T + 3, y = r * T + 3;
+      ctx.fillStyle = "#9a917f";
+      ctx.fillRect(x, y, T - 6, T - 6);
+      ctx.strokeStyle = "#3d2914"; ctx.lineWidth = 3;
+      ctx.strokeRect(x, y, T - 6, T - 6);
     }
 
     function layoutView() {
@@ -982,9 +1350,16 @@
             drawStall(c, r, stallLook[c + "," + r]);
           }
           if (MAP[r][c] === "B") drawCart(c, r);
+          if (MAP[r][c] === "H" && MAP[r][c - 1] !== "H" && MAP[r - 1]?.[c] !== "H") drawHall(c, r);
+          if (MAP[r][c] === "N") drawBench(c, r);
+          if (MAP[r][c] === "E") drawDoor(c, r);
         }
       }
-      for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (MAP[r][c] === "T") drawTree(c, r);
+      drawTrain();
+      for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+        if (MAP[r][c] !== "T") continue;
+        if (sceneDef.trees) drawTree(c, r); else drawCurb(c, r);
+      }
       drawSign();
       const folks = npcs.map((n) => ({ y: n.y, draw: () => drawPerson(n, 0) }));
       const bob = player.walk ? Math.sin(performance.now() / 90) * 2 : 0;
@@ -1013,6 +1388,34 @@
         if (!blocked(n.x + vx, n.y)) n.x += vx;
         if (!blocked(n.x, n.y + vy)) n.y += vy;
       });
+    }
+    let doorCooldown = 0;
+    function goScene(door) {
+      closeTalk();
+      sceneId = door.to;
+      sceneDef = SCENES[sceneId];
+      MAP = sceneDef.map;
+      npcs = sceneDef.npcs;
+      stallLook = sceneDef.stallLook;
+      player.x = (door.spawn.c + 0.5) * T;
+      player.y = (door.spawn.r + 0.5) * T;
+      player.dir = door.spawn.dir || "up";
+      player.walk = 0;
+      for (let i = others.length - 1; i >= 0; i--) {
+        if (others[i].place && others[i].place !== sceneId) others.splice(i, 1);
+      }
+      toast("到" + sceneDef.sign.text);
+      if (isChatOpen()) renderChatHeader();
+    }
+    function checkDoor(dt) {
+      if (doorCooldown > 0) { doorCooldown -= dt; return; }
+      const c = Math.floor(player.x / T), r = Math.floor(player.y / T);
+      if (c < 0 || r < 0 || c >= COLS || r >= ROWS) return;
+      const door = sceneDef.doors[c + "," + r];
+      if (door) {
+        doorCooldown = 1.2;
+        goScene(door);
+      }
     }
     function placeNear() {
       const btn = document.getElementById("btnNear");
@@ -1049,6 +1452,7 @@
         } else player.walk = 0;
       }
       moveWalkers(dt);
+      if (account && !talking) checkDoor(dt);
       others.forEach((p) => {
         p.x += (p.tx - p.x) * Math.min(1, dt * 8);
         p.y += (p.ty - p.y) * Math.min(1, dt * 8);
@@ -1098,6 +1502,7 @@
       else if (has(text, ["便宜", "太贵", "少一点", "贵"])) line = npc.haggle;
       else if (has(text, ["多少钱", "几块", "怎么卖", "价格", "多钱"])) line = npc.price;
       else if (has(text, ["新鲜", "甜", "热", "好吃", "好不好"])) line = npc.fresh;
+      else if (npc.when && has(text, ["几点", "班次", "车次", "末班", "首班", "检票", "站台", "哪里", "哪儿", "怎么去"])) line = npc.when;
       else {
         const hit = npc.goods.find((g) => has(text, g.keys));
         if (hit && has(text, ["买", "要", "来一", "给我"])) { line = hit.sold; item = hit.zh; }
@@ -1130,7 +1535,7 @@
         npcs: {}
       };
       const srcNpcs = mem.npcs && typeof mem.npcs === "object" ? mem.npcs : {};
-      npcs.forEach((n) => {
+      allNpcs().forEach((n) => {
         const saved = srcNpcs[n.id];
         if (saved && Array.isArray(saved.history)) {
           n.history = saved.history
@@ -1144,7 +1549,7 @@
     }
     function resetNpcMemoryState() {
       npcMemory = { profile: { facts: [], bought: [], updatedAt: 0 }, npcs: {} };
-      npcs.forEach((n) => { n.history = []; });
+      allNpcs().forEach((n) => { n.history = []; });
     }
     function loadNpcMemory() {
       resetNpcMemoryState();
@@ -1169,7 +1574,7 @@
     function saveNpcMemory() {
       if (!account) return;
       const outNpcs = {};
-      npcs.forEach((n) => {
+      allNpcs().forEach((n) => {
         if (Array.isArray(n.history) && n.history.length) {
           outNpcs[n.id] = { history: n.history.slice(-16) };
         }
@@ -1220,7 +1625,7 @@
         }
       } catch (e) {}
       if (!rows.length) {
-        npcs.forEach((n) => {
+        allNpcs().forEach((n) => {
           if (!n.history || n.history.length < 2) return;
           const sys = systemPrompt(n);
           for (let i = 0; i + 1 < n.history.length; i += 2) {
@@ -1270,7 +1675,7 @@
       if (hasLatin || avgLen <= 8) {
         return "对方中文还在练习中，习惯短句或偶尔夹拼音/越南语：请用简单、地道、日常的短句接话，别用生僻词或复杂长句。";
       }
-      return "对方中文表达比较顺畅：可以用更地道鲜活的菜市场口语、家常闲聊来互动，语气自然有生活感。";
+      return `对方中文表达比较顺畅：可以用更地道鲜活的${npc.world === "station" ? "火车站" : "菜市场"}口语、家常闲聊来互动，语气自然有生活感。`;
     }
 
     function systemPrompt(npc) {
@@ -1280,20 +1685,34 @@
       const boughtNote = allBought.length ? `对方之前或今天买过：${allBought.join("、")}。` : "";
       const factsNote = npcMemory.profile.facts.length ? `关于这位老客人的记忆：${npcMemory.profile.facts.join("；")}。` : "";
       const levelNote = inferUserLevel(npc);
+      const st = npc.world === "station";
       const styleRule = `说话方式（非常重要）：
-- 像中国清晨菜市场里真正的熟人/摊主聊天，自然接地气，适当带点口语语气词（哎呀、嘛、呢、呀、呗、行嘞、可不是嘛）。
-- 说话长短随心情自然变化：1到3句日常口语，有时接住话茬、顺手给个做菜或挑货的小建议就行，不要像审问一样每句话末尾都硬塞一个问题；聊到兴头上再顺口问一句。
+- 像中国${st ? "火车站里真正的乘客/工作人员" : "清晨菜市场里真正的熟人/摊主"}聊天，自然接地气，适当带点口语语气词（${st ? "哎呀、嘛、呢、呀、师傅、旅客" : "哎呀、嘛、呢、呀、呗、行嘞、可不是嘛"}）。
+- 说话长短随心情自然变化：1到3句日常口语，有时接住话茬、顺手给个${st ? "赶车或候车" : "做菜或挑货"}的小建议就行，不要像审问一样每句话末尾都硬塞一个问题；聊到兴头上再顺口问一句。
 - 对方名字叫「${actorName}」，熟了可以顺口叫一声，别每句都叫。记住前面聊过的内容，不重新自我介绍，不重复刚刚说过的话。
-- 如果对方打了错别字、用拼音或夹杂少量越南语，像热心摊主一样直接猜懂意思，用自然的中文接住话茬并顺带给出地道说法，不要说教，不要提人工智能或模型。
+- 如果对方打了错别字、用拼音或夹杂少量越南语，像热心${st ? "旅客/工作人员" : "摊主"}一样直接猜懂意思，用自然的中文接住话茬并顺带给出地道说法，不要说教，不要提人工智能或模型。
 - ${levelNote}
 ${boughtNote}${factsNote ? "\n" + factsNote : ""}
 只输出合法 JSON，不要 markdown：{"zh":"自然口语中文","py":"带声调拼音","vi":"一句自然越南语"}
-如果对方刚提到值得记住的个人喜好、家里几口人、想做什么菜或打算，可加一个可选短字段 "mem":"十几个字以内的中文备忘"；没有新信息就不要加 "mem"。`;
+如果对方刚提到值得记住的个人喜好、家里几口人、${st ? "想去哪、坐什么车或打算" : "想做什么菜或打算"}，可加一个可选短字段 "mem":"十几个字以内的中文备忘"；没有新信息就不要加 "mem"。`;
       if (npc.walker) {
+        if (st) {
+          return `你是中国火车站里「${npc.stall}」的${npc.name}，性格：${npc.voice}。
+你主要聊坐车出行：车次、检票、站台、行李、目的地、吃喝、小憩、孩子、天气。
+如果对方聊到学习、新闻、游戏等完全无关的事，像真人一样随口应半句就自然拐回车站里的事，别顺着跑题长聊。
+车站参考（别乱改）：火车票一百二、学生票六十、儿童半价、矿泉水两块、面包三块、饼干五块、牛肉面十五、茶叶蛋三块、豆浆两块、行李寄存五块一天。
+${styleRule}`;
+        }
         return `你是中国菜市场里买菜的「${npc.name}」，不是摊主。性格：${npc.voice}。
 你主要聊逛市场买菜：今天买了什么、哪家新鲜便宜、回家怎么炒怎么炖、家里几口人吃。
 如果对方聊到学习、新闻、游戏等完全无关的事，像真人一样随口应半句就自然拐回买菜或手上的东西，别顺着跑题长聊。
 市场价参考（别乱改）：青菜五块一斤、白菜三块、西红柿四块、猪肉二十、牛肉四十、鸡腿八块一个、豆腐两块一块、豆浆三块一杯、煎饼五块一个、烤肠四块一根、苹果六块、香蕉五块、葡萄十块、鱼十五、虾二十五、肉包三块一个、菜包两块一个。
+${styleRule}`;
+      }
+      if (st) {
+        return `你是中国火车站「${npc.stall}」的${npc.name}。性格：${npc.voice}。你今天只卖/办：${menu}。价格就按这个，别乱改。
+你的世界就在这座火车站：可以自然聊车票、车次、检票口、行李寄存、候车休息、吃喝，也可以顺嘴关心赶车的旅客。
+跑题时：如果对方聊学习、新闻、游戏等完全无关的事，先顺着口吻轻松挡半句，再自然拉回站里的东西（别说“回到主题”这种生硬的话）。问到别的窗口时指个方向半句就好。
 ${styleRule}`;
       }
       return `你是中国菜市场「${npc.stall}」的${npc.name}。性格：${npc.voice}。你今天只卖：${menu}。价格就按这个，别乱改。
@@ -1406,6 +1825,11 @@ ${styleRule}`;
       box.querySelector("#hear").addEventListener("click", () => speak(line.zh));
     }
     function returnOpener(npc) {
+      if (npc.world === "station") {
+        if (npc.walker) return L("哎，又碰上你了！车赶上了吗？", "Āi, yòu pèngshang nǐ le! Chē gǎnshang le ma?", "Ơ, lại gặp cậu rồi! Kịp tàu không?");
+        if (basket.length > 0) return L("又来啦！票和吃的都买好了吗？", "Yòu lái la! Piào hé chī de dōu mǎi hǎo le ma?", "Lại tới rồi! Vé với đồ ăn mua xong chưa?");
+        return L("又来啦！要办点什么？", "Yòu lái la! Yào bàn diǎn shénme?", "Lại tới rồi! Cần làm gì không?");
+      }
       if (npc.id === "fish") return L("又来了。这次看点啥？", "Yòu lái le. Zhè cì kàn diǎn shá?", "Lại tới à. Lần này xem gì?");
       if (npc.id === "bao") return L("孩子又来啦！还想吃热包子吗？", "Háizi yòu lái la! Hái xiǎng chī rè bāozi ma?", "Cháu lại tới à! Vẫn muốn ăn bánh bao nóng chứ?");
       if (npc.walker) return L("哎，又碰上你了！买好菜了吗？", "Āi, yòu pèngshang nǐ le! Mǎi hǎo cài le ma?", "Ơ, lại gặp cậu rồi! Mua xong đồ chưa?");
@@ -1609,7 +2033,7 @@ ${styleRule}`;
 
     function exportCloud() {
       return {
-        npcs: npcs.map((n) => ({
+        npcs: allNpcs().map((n) => ({
           id: n.id, name: n.name, stall: n.stall, voice: n.voice, topic: n.topic,
           goods: n.goods, opener: n.opener, choices: n.choices,
           greet: n.greet, bye: n.bye, price: n.price, fresh: n.fresh,
@@ -1620,7 +2044,7 @@ ${styleRule}`;
     function applyCloud(body) {
       if (!body || !Array.isArray(body.npcs)) return;
       body.npcs.forEach((src) => {
-        const npc = npcs.find((n) => n.id === src.id);
+        const npc = allNpcs().find((n) => n.id === src.id);
         if (!npc) return;
         ["name", "stall", "voice", "topic"].forEach((k) => { if (src[k] != null) npc[k] = src[k]; });
         ["opener", "greet", "bye", "price", "fresh", "haggle", "menu"].forEach((k) => { if (src[k]) npc[k] = src[k]; });
@@ -1717,6 +2141,7 @@ ${styleRule}`;
       const myKey = myAccountKey();
       list.forEach((p) => {
         if (!p || !p.name || p.id === "here:" + myKey) return;
+        if (p.place && p.place !== sceneId) return;
         const id = p.id || p.name;
         const acc = (p.account || String(id).replace(/^here:/, "")).toLowerCase();
         if (!acc || acc === myKey) return;
@@ -1726,7 +2151,7 @@ ${styleRule}`;
         if (!body) {
           body = {
             id, account: acc, name: p.name, x: p.x, y: p.y, tx: p.x, ty: p.y, dir: p.dir || "down",
-            shirt: shirtFor(p.name), hair: "#2a1c14"
+            shirt: shirtFor(p.name), hair: "#2a1c14", place: p.place || null
           };
           others.push(body);
         } else {
@@ -1898,7 +2323,7 @@ ${styleRule}`;
       const input = document.getElementById("chatInput");
       if (activeChat === CHAT_ALL) {
         title.textContent = "聊 · 大家";
-        input.placeholder = "Nhắn cho mọi người ở chợ";
+        input.placeholder = "Nhắn cho mọi người ở " + sceneDef.chatName;
         return;
       }
       const items = buildPeerList();
@@ -2093,7 +2518,7 @@ ${styleRule}`;
       const token = localStorage.getItem(SESSION_KEY);
       if (!token) return;
       roomBusy = true;
-      callRoom({ action: "here", token, x: player.x, y: player.y, dir: player.dir })
+      callRoom({ action: "here", token, x: player.x, y: player.y, dir: player.dir, place: sceneId })
         .then(({ ok, data }) => {
           if (!ok || !data) return;
           if (Array.isArray(data.others)) syncOthers(data.others);

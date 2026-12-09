@@ -161,6 +161,7 @@ export default async (req) => {
   if (!person) return json(401, { error: "Hết phiên." });
   const myKey = keyName(person.account);
   const mine = `here:${myKey}`;
+  const myPlace = String(body.place || "market").toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 24) || "market";
 
   if (body.action === "leave") {
     await store.delete(mine);
@@ -254,6 +255,7 @@ export default async (req) => {
     x: clamp(body.x, 0, MAP_W, MAP_W / 2),
     y: clamp(body.y, 0, MAP_H, MAP_H - 48),
     dir: DIRS.has(body.dir) ? body.dir : "down",
+    place: myPlace,
     at: now
   });
 
@@ -266,13 +268,15 @@ export default async (req) => {
       await store.delete(blob.key);
       continue;
     }
+    if ((row.place || "market") !== myPlace) continue;
     others.push({
       id: blob.key,
       account: blob.key.slice(5),
       name: row.name,
       x: row.x,
       y: row.y,
-      dir: row.dir
+      dir: row.dir,
+      place: row.place || "market"
     });
   }
   const [chat, dms, dmRead] = await Promise.all([
