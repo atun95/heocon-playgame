@@ -28,6 +28,7 @@
       </div>
       <div id="tools">
         <button type="button" id="btnPack" hidden>内容</button>
+        <button type="button" id="btnQuest" hidden>任务</button>
         <button type="button" id="btnChat" hidden>聊<span id="chatNoti" hidden>0</span></button>
         <button type="button" id="btnOut">退出</button>
         <button type="button" id="btnSet">设置</button>
@@ -44,6 +45,13 @@
           <button type="submit">发送</button>
         </form>
       </div>
+      <div id="questPanel" hidden>
+        <div class="chathead">
+          <strong>任务 · Nhiệm vụ</strong>
+          <button type="button" class="ghost" id="questClose">关闭</button>
+        </div>
+        <div id="questList"></div>
+      </div>
       <div id="talk" hidden></div>
       <div id="toast" hidden></div>
       <div id="menu" hidden>
@@ -51,8 +59,6 @@
         <label><input type="checkbox" id="showVi"> Hiện nghĩa tiếng Việt</label>
         <p class="note">Ô tự gõ hỏi AI miễn phí và tự nhớ lịch sử trò chuyện để các nhân vật trả lời hợp thói quen của bạn hơn.</p>
         <p class="note">Ôn từ vựng (SRS):<br><span id="srsStats">…</span></p>
-        <p class="note">任务 / Nhiệm vụ:</p>
-        <div id="questList"></div>
         <div class="rowbtns" style="flex-wrap:wrap; margin-bottom:8px;">
           <button type="button" id="exportTrain">Xuất lịch sử (JSONL)</button>
           <button type="button" class="ghost" id="clearNpcMem">Quên trí nhớ NPC</button>

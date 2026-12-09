@@ -1398,6 +1398,14 @@ ${styleRule}`;
     document.getElementById("zoomOut").addEventListener("click", () => {
       zoomChoice = Math.max(0, (zoomChoice == null ? 0 : zoomChoice) - 1);
     });
+    document.getElementById("btnQuest").addEventListener("click", () => {
+      const box = document.getElementById("questPanel");
+      box.hidden = !box.hidden;
+      if (!box.hidden) renderQuests();
+    });
+    document.getElementById("questClose").addEventListener("click", () => {
+      document.getElementById("questPanel").hidden = true;
+    });
     document.getElementById("btnChat").addEventListener("click", () => {
       const box = document.getElementById("chat");
       if (!box.hidden) {
@@ -1494,6 +1502,7 @@ ${styleRule}`;
     function showAccount() {
       document.getElementById("gate").hidden = !!account;
       document.getElementById("btnOut").hidden = !account;
+      document.getElementById("btnQuest").hidden = !account;
       document.getElementById("btnChat").hidden = !account;
       document.getElementById("btnPack").hidden = !(account && account.teacher);
     }
