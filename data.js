@@ -841,15 +841,31 @@
       if (p.from) n.from = p.from;
     });
 
-    // Nhiem vu hoc tap (HSK1/HSK2). ev: buy / chat / visit / srs_ok / price / hsk2
-    const QUESTS = [
-      { id: "m-buy3",   zh: "在市场买三样东西",   vi: "Mua 3 món ở chợ",          ev: "buy",    scene: "market",   n: 3, rw: "称号·市场达人" },
-      { id: "price3",   zh: "问三个价钱",         vi: "Hỏi giá 3 món (多少钱)",    ev: "price",  n: 3,             rw: "称号·砍价小能手" },
-      { id: "chat5",    zh: "和NPC自由聊五句",    vi: "Chat tự do 5 câu với NPC",  ev: "chat",   n: 5,             rw: "称号·健谈家" },
-      { id: "snack",    zh: "买一杯豆浆",         vi: "Mua một cốc sữa đậu nành",  ev: "buy",    item: "豆浆",      n: 1, rw: "称号·豆浆爱好者" },
-      { id: "visit-st", zh: "去火车站",           vi: "Đến ga tàu",               ev: "visit",  scene: "station",  n: 1, rw: "称号·旅行家" },
-      { id: "st-food",  zh: "在车站买点吃的",     vi: "Mua đồ ăn ở ga tàu",       ev: "buy",    scene: "station",  n: 1, rw: "称号·旅途饥饿" },
-      { id: "visit-sc", zh: "去学校",             vi: "Đến trường học",           ev: "visit",  scene: "school",   n: 1, rw: "称号·学生" },
-      { id: "srs3",     zh: "答对三个复习词",     vi: "Trả lời đúng 3 từ ôn tập", ev: "srs_ok", n: 3,             rw: "称号·记忆大师" },
-      { id: "hsk2",     zh: "用两个HSK2结构",     vi: "Dùng 2 cấu trúc HSK2",     ev: "hsk2",   n: 2,             rw: "称号·HSK2达人" }
+    // Nhiem vu ngay/tuan — NPC giao truc tiep khi noi chuyen (giver = npc id).
+    // ev: buy / chat / chat_npc / visit / srs_ok / price / hsk2 / buy_scene
+    const DAILY_POOL = [
+      { id: "d-veg3",    giver: "veg",     zh: "帮林阿姨买三样菜",   vi: "Mua giúp 3 món ở chợ",      ev: "buy",    scene: "market",  n: 3, rw: "称号·买菜小能手" },
+      { id: "d-price",   giver: "meat",    zh: "问王老板三个价钱",   vi: "Hỏi giá 3 món ở quầy thịt",  ev: "price",  n: 3,             rw: "称号·砍价小能手" },
+      { id: "d-douj",    giver: "tofu",    zh: "买一杯豆浆",         vi: "Mua một cốc sữa đậu nành",  ev: "buy",    item: "豆浆",     n: 1, rw: "称号·豆浆爱好者" },
+      { id: "d-chat",    giver: "mei",     zh: "和小美聊三句",       vi: "Chat 3 câu với tiểu Mỹ",    ev: "chat",   n: 3,             rw: "称号·健谈家" },
+      { id: "d-srs",     giver: "dou",     zh: "答对两个复习词",     vi: "Trả lời đúng 2 từ ôn tập",   ev: "srs_ok", n: 2,             rw: "称号·记忆新星" },
+      { id: "d-bao",     giver: "bao",     zh: "买一个肉包",         vi: "Mua một cái bánh bao thịt",  ev: "buy",    item: "肉包",     n: 1, rw: "称号·包子粉" },
+      { id: "d-st",      giver: "tix",     zh: "去火车站找小李",     vi: "Đến ga tàu tìm tiểu Lý",    ev: "visit",  scene: "station", n: 1, rw: "称号·旅行家" },
+      { id: "d-sc",      giver: "teacher", zh: "去学校找李老师",     vi: "Đến trường tìm cô Lý",      ev: "visit",  scene: "school",  n: 1, rw: "称号·学生" }
+    ];
+    const WEEKLY_POOL = [
+      { id: "w-buy10",   giver: "snack",   zh: "本周买十样东西",     vi: "Tuần này mua 10 món",        ev: "buy",       n: 10, rw: "称号·大采购" },
+      { id: "w-chat15",  giver: "zhou",    zh: "本周自由聊十五句",   vi: "Tuần này chat tự do 15 câu",  ev: "chat",      n: 15, rw: "称号·健谈达人" },
+      { id: "w-price",   giver: "fruit",   zh: "问十个价钱",         vi: "Hỏi giá 10 món",              ev: "price",     n: 10, rw: "称号·砍价达人" },
+      { id: "w-srs10",   giver: "hong",    zh: "本周答对十个复习词", vi: "Tuần này đúng 10 từ ôn tập",  ev: "srs_ok",    n: 10, rw: "称号·记忆大师" },
+      { id: "w-hsk2",    giver: "ming",    zh: "用三个HSK2结构",     vi: "Dùng 3 cấu trúc HSK2",        ev: "hsk2",      n: 3,  rw: "称号·HSK2达人" },
+      { id: "w-stall",   giver: "kiosk",   zh: "在车站小卖部买一样", vi: "Mua 1 món ở tạp hóa ga tàu",   ev: "buy",       scene: "station", n: 1, rw: "称号·旅途饥饿" },
+      { id: "w-noodle",  giver: "noodle",  zh: "吃一碗牛肉面",       vi: "Ăn một tô mì bò",             ev: "buy",       item: "牛肉面",   n: 1, rw: "称号·面条爱好者" },
+      { id: "w-can",     giver: "canteen", zh: "在食堂买一样吃的",   vi: "Mua 1 món ở căng tin",        ev: "buy",       scene: "school",  n: 1, rw: "称号·干饭人" },
+      { id: "w-fish",    giver: "fish",    zh: "买一斤鱼",           vi: "Mua một cân cá",              ev: "buy",       item: "鱼",       n: 1, rw: "称号·渔夫" },
+      { id: "w-visit",   giver: "guard",   zh: "走遍三个地方",       vi: "Đi qua 3 địa điểm khác nhau", ev: "visit",     n: 3,  rw: "称号·旅行家" },
+      { id: "w-npcs",    giver: "chen",    zh: "和五个不同的人聊天", vi: "Nói chuyện với 5 NPC khác nhau", ev: "chat_npc", n: 5,  rw: "称号·社交达人" },
+      { id: "w-srs30",   giver: "dad",     zh: "本周复习三十个词",   vi: "Tuần này ôn 30 từ vựng",      ev: "srs_ok",    n: 30, rw: "称号·记忆大师" },
+      { id: "w-hsk2x",   giver: "store",   zh: "用五个HSK2结构",     vi: "Dùng 5 cấu trúc HSK2",        ev: "hsk2",      n: 5,  rw: "称号·HSK2大师" },
+      { id: "w-3scene",  giver: "jun",     zh: "在三个场景各买一样", vi: "Mỗi cảnh mua 1 món",          ev: "buy_scene", n: 3,  rw: "称号·环球达人" }
     ];

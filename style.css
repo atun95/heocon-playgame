@@ -200,6 +200,11 @@
     #questPanel .chathead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; gap: 8px; }
     #questPanel .chathead strong { font-size: 15px; }
     #questList { display: flex; flex-direction: column; gap: 4px; }
+    #questList .quest-sec {
+      font-size: 11px; font-weight: 800; color: #8a6a45; margin: 6px 0 2px;
+      border-bottom: 1px dashed rgba(61,41,20,.25); padding-bottom: 2px;
+    }
+    #questList .quest.act { border-color: #b45309; background: #fff3; }
     #questList .quest {
       display: flex; align-items: baseline; gap: 6px; font-size: 13px;
       background: #fff8; border: 2px solid var(--ink); border-radius: 10px; padding: 5px 8px;

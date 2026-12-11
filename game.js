@@ -901,8 +901,8 @@ ${styleRule}`;
       if (changed) srsSave();
       if (okCount) questEvent("srs_ok", { n: okCount });
     }
-    // ===== Nhiem vu (quests) — dinh nghia o data.js =====
-    // Tu/cau truc HSK2 de nhan dien khi user go cau phuc tap
+    // ===== Nhiem vu ngay/tuan — NPC giao khi noi chuyen =====
+    // Pool o data.js: DAILY_POOL (3/ngay) + WEEKLY_POOL (14/tuan, 2 moi ngay).
     const HSK2_MARKERS = [
       "虽然", "但是", "因为", "所以", "如果", "一边", "越来越", "把", "被", "正在",
       "已经", "应该", "或者", "而且", "对于", "除了", "其实", "终于", "差点", "几乎",
@@ -918,7 +918,7 @@ ${styleRule}`;
       "其余", "其他", "别的", "另外", "此外", "并且", "要么", "以便", "以免", "免得"
     ];
     let questData = null, questDataKey = "";
-    function questKey() { return "cho-quests-v1:" + (myAccountKey() || "guest"); }
+    function questKey() { return "cho-quests-v2:" + (myAccountKey() || "guest"); }
     function questLoad() {
       const k = questKey();
       if (questData && questDataKey === k) return questData;
@@ -930,28 +930,90 @@ ${styleRule}`;
       try { localStorage.setItem(questKey(), JSON.stringify(questData || {})); } catch (e) {}
       refreshQuests();
     }
+    // Chon ngau nhien co dinh theo ngay/tuan (seeded)
+    function hashStr(s) {
+      let h = 0;
+      for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+      return h;
+    }
+    function dayKey() {
+      const d = new Date();
+      return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    }
+    function weekKey() {
+      const d = new Date();
+      const onejan = new Date(d.getFullYear(), 0, 1);
+      const wk = Math.ceil((((d - onejan) / 86400000) + onejan.getDay() + 1) / 7);
+      return d.getFullYear() + "-W" + wk;
+    }
+    function weekDayIdx() { return (new Date().getDay() + 6) % 7; } // T2=0 .. CN=6
+    function pickSeeded(pool, seedStr, n) {
+      const arr = pool.slice();
+      let seed = hashStr(seedStr) || 1;
+      const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(rnd() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr.slice(0, Math.min(n, pool.length));
+    }
+    // Cac nhiem vu cua ky hien tai: 3 ngay + 14 tuan (2/ngay, mo dan)
+    function questInstances() {
+      const dk = dayKey(), wk = weekKey();
+      const out = [];
+      pickSeeded(DAILY_POOL, "d:" + dk, 3).forEach((tpl) =>
+        out.push({ key: tpl.id + "@" + dk, tpl, period: "day", unlockDay: 0 }));
+      pickSeeded(WEEKLY_POOL, "w:" + wk, 14).forEach((tpl, i) =>
+        out.push({ key: tpl.id + "@" + wk, tpl, period: "week", unlockDay: Math.floor(i / 2) }));
+      return out;
+    }
+    function questUnlocked(inst) {
+      return inst.period === "day" || weekDayIdx() >= inst.unlockDay;
+    }
+    function questSt(data, inst) {
+      return data[inst.key] || { st: 0, p: 0, seen: {} };
+    }
+    // Nhiem vu NPC nay co the giao hom nay (chua nhan, chua xong)
+    function questOffersFor(npcId) {
+      const data = questLoad();
+      return questInstances().filter((inst) =>
+        inst.tpl.giver === npcId && questUnlocked(inst) && questSt(data, inst).st === 0);
+    }
+    function acceptQuest(key) {
+      const inst = questInstances().find((i) => i.key === key);
+      if (!inst) return;
+      const data = questLoad();
+      data[key] = { st: 1, p: 0, seen: {} };
+      questSave();
+      toast(`接到任务：${inst.tpl.zh}`);
+      renderTalk();
+    }
     function questEvent(ev, opt) {
       opt = opt || {};
-      let changed = false;
       const data = questLoad();
-      QUESTS.forEach((q) => {
-        if (q.ev !== ev) return;
-        const st = data[q.id] || (data[q.id] = { p: 0, done: false, seen: {} });
-        if (st.done) return;
-        if (q.scene && opt.scene !== q.scene) return;
-        if (ev === "buy" && q.item && opt.item !== q.item) return;
-        if (ev === "hsk2") {
-          const marks = (opt.markers || []).filter((m) => !st.seen[m]);
-          if (!marks.length) return;
-          marks.forEach((m) => { st.seen[m] = 1; });
+      let changed = false;
+      questInstances().forEach((inst) => {
+        const tpl = inst.tpl;
+        if (tpl.ev !== ev) return;
+        const st = data[inst.key];
+        if (!st || st.st !== 1) return; // chi tinh nhiem vu DA NHAN
+        if (tpl.scene && opt.scene !== tpl.scene) return;
+        if (ev === "buy" && tpl.item && opt.item !== tpl.item) return;
+        if (ev === "hsk2" || ev === "chat_npc" || ev === "buy_scene") {
+          const marks = ev === "hsk2" ? (opt.markers || [])
+            : ev === "chat_npc" ? [opt.npc]
+            : [opt.scene];
+          const fresh = marks.filter((m) => m && !st.seen[m]);
+          if (!fresh.length) return;
+          fresh.forEach((m) => { st.seen[m] = 1; });
           st.p = Object.keys(st.seen).length;
         } else {
           st.p += opt.n || 1;
         }
         changed = true;
-        if (st.p >= q.n) {
-          st.done = true;
-          toast(`任务完成：${q.zh} — ${q.rw}`);
+        if (st.p >= tpl.n) {
+          st.st = 2;
+          toast(`任务完成：${tpl.zh} — ${tpl.rw}`);
         }
       });
       if (changed) questSave();
@@ -961,11 +1023,22 @@ ${styleRule}`;
       const el = document.getElementById("questList");
       if (!el) return;
       const data = questLoad();
-      el.innerHTML = QUESTS.map((q) => {
-        const st = data[q.id] || { p: 0, done: false };
-        const p = Math.min(st.p || 0, q.n);
-        return `<div class="quest ${st.done ? "done" : ""}"><b>${st.done ? "✅ " : ""}${q.zh}</b><span>${q.vi}</span><em>${st.done ? "xong" : p + "/" + q.n}</em></div>`;
-      }).join("");
+      const npcName = (id) => {
+        const n = allNpcs().find((x) => x.id === id);
+        return n ? n.name : id;
+      };
+      const row = (inst) => {
+        const st = questSt(data, inst);
+        const status = st.st === 2 ? "✅" : st.st === 1 ? `${st.p}/${inst.tpl.n}` : "找" + npcName(inst.tpl.giver);
+        return `<div class="quest ${st.st === 2 ? "done" : st.st === 1 ? "act" : ""}"><b>${st.st === 2 ? "✅ " : ""}${inst.tpl.zh}</b><span>${inst.tpl.vi} · ${npcName(inst.tpl.giver)}</span><em>${status}</em></div>`;
+      };
+      const inst = questInstances().filter(questUnlocked);
+      const day = inst.filter((i) => i.period === "day");
+      const week = inst.filter((i) => i.period === "week");
+      const cnt = (arr) => arr.filter((i) => questSt(data, i).st === 2).length;
+      el.innerHTML =
+        `<div class="quest-sec">今日任务 · ${cnt(day)}/${day.length}</div>` + day.map(row).join("") +
+        `<div class="quest-sec">本周任务 · ${cnt(week)}/${week.length}</div>` + week.map(row).join("");
     }
     function refreshQuests() { renderQuests(); }
     function logTrainPair(npc, q, a) {
@@ -1062,6 +1135,10 @@ ${styleRule}`;
       const choices = busy ? "" : npc.choices.map((c, i) =>
         `<button type="button" data-i="${i}"><b>${c.say.zh}</b><small>${c.say.py}</small></button>`
       ).join("");
+      const offers = busy ? [] : questOffersFor(npc.id);
+      const offerHtml = offers.length
+        ? `<div class="choices">${offers.map((o) => `<button type="button" data-q="${o.key}"><b>📋 ${o.tpl.zh}</b><small>${o.tpl.vi}</small></button>`).join("")}</div>`
+        : "";
       box.hidden = false;
       box.innerHTML = `
         <div class="scroll">
@@ -1078,6 +1155,7 @@ ${styleRule}`;
           ${vi}
           <div class="note">${note}</div>
           <div class="choices">${choices}</div>
+          ${offerHtml}
         </div>
         <div class="sayrow">
           <input id="free" placeholder="自己说一句…" ${busy ? "disabled" : ""}>
@@ -1088,6 +1166,7 @@ ${styleRule}`;
           <button type="button" class="ghost" id="leave">先走了</button>
         </div>`;
       box.querySelectorAll("[data-i]").forEach((btn) => btn.addEventListener("click", () => pick(npc, Number(btn.dataset.i))));
+      box.querySelectorAll("[data-q]").forEach((btn) => btn.addEventListener("click", () => acceptQuest(btn.dataset.q)));
       box.querySelector("#say").addEventListener("click", () => sendFree(npc));
       const micBtn = box.querySelector("#mic");
       micBtn.addEventListener("pointerdown", (e) => {
@@ -1152,6 +1231,7 @@ ${styleRule}`;
       note = "";
       addItem(c.item);
       srsExpose(c.reply.zh);
+      questEvent("chat_npc", { npc: npc.id });
       appendTrainLog(npc, c.say.zh, c.reply.zh);
       npc.history.push({ role: "user", content: c.say.zh });
       npc.history.push({ role: "assistant", content: c.reply.zh });
@@ -1281,6 +1361,7 @@ ${styleRule}`;
       addItem(ans.item);
       srsExpose(ans.line.zh);
       questEvent("chat");
+      questEvent("chat_npc", { npc: npc.id });
       if (has(text, ["多少", "价钱", "多少钱", "几块", "块钱"])) questEvent("price");
       const hsk2Hits = HSK2_MARKERS.filter((m) => text.includes(m));
       if (hsk2Hits.length) questEvent("hsk2", { markers: hsk2Hits });
