@@ -1032,7 +1032,7 @@ ${styleRule}`;
         const st = questSt(data, inst);
         const spot = NPC_SPOTS[inst.tpl.giver] || ["", ""];
         const status = st.st === 2 ? "✅" : st.st === 1 ? `${st.p}/${inst.tpl.n}` : `📍${spot[0]}`;
-        return `<div class="quest ${st.st === 2 ? "done" : st.st === 1 ? "act" : ""}"><b>${st.st === 2 ? "✅ " : ""}${inst.tpl.zh}</b><span>${inst.tpl.vi} · ${spot[1]}找${npcName(inst.tpl.giver)}</span><em>${status}</em></div>`;
+        return `<div class="quest ${st.st === 2 ? "done" : st.st === 1 ? "act" : ""}"><div class="q-top"><b>${st.st === 2 ? "✅ " : ""}${inst.tpl.zh}</b><em>${status}</em></div><span>${inst.tpl.vi} · ${spot[1]}找${npcName(inst.tpl.giver)}</span></div>`;
       };
       const inst = questInstances().filter(questUnlocked);
       const day = inst.filter((i) => i.period === "day");

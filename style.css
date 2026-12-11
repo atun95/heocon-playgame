@@ -206,13 +206,14 @@
     }
     #questList .quest.act { border-color: #b45309; background: #fff3; }
     #questList .quest {
-      display: flex; align-items: baseline; gap: 6px; font-size: 13px;
+      display: block; font-size: 13px;
       background: #fff8; border: 2px solid var(--ink); border-radius: 10px; padding: 5px 8px;
     }
     #questList .quest.done { opacity: .55; }
-    #questList .quest b { flex: 1; }
-    #questList .quest span { font-size: 11px; opacity: .65; }
-    #questList .quest em { font-style: normal; font-weight: 800; white-space: nowrap; }
+    #questList .q-top { display: flex; align-items: baseline; gap: 6px; }
+    #questList .quest b { flex: 1; min-width: 0; }
+    #questList .quest > span { display: block; font-size: 11px; opacity: .65; margin-top: 2px; }
+    #questList .quest em { font-style: normal; font-weight: 800; white-space: nowrap; flex-shrink: 0; }
     #toast {
       position: absolute; left: 50%; top: 18%; transform: translateX(-50%);
       background: var(--ink); color: white; border-radius: 999px; padding: 6px 12px; font-weight: 800;
