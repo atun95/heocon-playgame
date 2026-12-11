@@ -783,72 +783,72 @@
         id: "hwang", name: "王老师", stall: "教汉语的", voice: "耐心，喜欢提问",
         x: 11 * T, y: 6 * T + 36, dir: "up", shirt: "#4aa3d8", hair: "#3a2a22",
         goods: [],
-        opener: L("同学们好！今天复习第一册第二课：你叫什么？", "Tóngxuémen hǎo! Jīntiān fùxí dì'èr kè: nǐ jiào shénme?", "Chào các em! Hôm nay ôn bài 2 quyển 1: bạn tên gì?"),
+        opener: L("你好！你叫什么名字？哪里人？", "Nǐ hǎo! Nǐ jiào shénme míngzi? Nǎlǐ rén?", "Chào! Bạn tên gì? Người ở đâu?"),
         choices: [
-          { say: L("老师好！我叫明明。", "Lǎoshī hǎo! Wǒ jiào Míngming.", "Chào thầy! Em tên Minh Minh."), reply: L("明明，你好！你是哪国人？", "Míngming, nǐ hǎo! Nǐ shì nǎ guó rén?", "Minh Minh, chào em! Em người nước nào?") },
-          { say: L("第一课学什么？", "Dì yī kè xué shénme?", "Bài 1 học gì ạ?"), reply: L("第一课学打招呼：你好、您好吗、早上好。", "Dì yī kè xué dǎ zhāohu: nǐ hǎo, nín hǎo ma, zǎoshang hǎo.", "Bài 1 học chào hỏi: nǐ hǎo, nín hǎo ma, chào buổi sáng.") },
-          { say: L("这个字我不认识。", "Zhège zì wǒ bù rènshi.", "Em không biết chữ này."), reply: L("没关系，跟我读：好，hǎo。", "Méi guānxi, gēn wǒ dú: hǎo, hǎo.", "Không sao, đọc theo thầy: hǎo (tốt).") }
+          { say: L("我叫明明，越南人。", "Wǒ jiào Míngming, Yuènán rén.", "Tôi tên Minh Minh, người Việt."), reply: L("明明，你好！你学习中文多久了？", "Míngming, nǐ hǎo! Nǐ xuéxí Zhōngwén duōjiǔ le?", "Minh Minh, chào bạn! Bạn học tiếng Trung được bao lâu rồi?") },
+          { say: L("我学了三个月。", "Wǒ xuéle sān ge yuè.", "Tôi học được ba tháng."), reply: L("三个月了？不错！你家里有几口人？", "Sān ge yuè le? Búcuò! Nǐ jiālǐ yǒu jǐ kǒu rén?", "Ba tháng rồi à? Không tệ! Nhà bạn có mấy người?") },
+          { say: L("我家有四口人。", "Wǒ jiā yǒu sì kǒu rén.", "Nhà tôi có bốn người."), reply: L("四口人：爸爸、妈妈、哥哥和你？", "Sì kǒu rén: bàba, māma, gēge hé nǐ?", "Bốn người: bố, mẹ, anh trai và bạn?") }
         ],
-        greet: L("同学又来了！今天复习得怎么样？", "Tóngxué yòu lái le! Jīntiān fùxí de zěnmeyàng?", "Bạn lại tới! Hôm nay ôn tập thế nào?"),
-        bye: L("好，回去多练习，明天见！", "Hǎo, huíqù duō liànxí, míngtiān jiàn!", "Được, về nhà luyện thêm, mai gặp!"),
+        greet: L("哎呀，你来了！今天想学点什么？", "Āiyā, nǐ lái le! Jīntiān xiǎng xué diǎn shénme?", "Ối, bạn tới rồi! Hôm nay muốn học gì?"),
+        bye: L("好，去吧，明天见！", "Hǎo, qù ba, míngtiān jiàn!", "Được, đi đi, mai gặp!"),
         price: L("学习不要钱，书在书店买。", "Xuéxí bú yào qián, shū zài shūdiàn mǎi.", "Học không mất tiền, sách mua ở nhà sách."),
-        fresh: L("你的发音比上周好多了，真棒！", "Nǐ de fāyīn bǐ shàngzhōu hǎo duōle, zhēn bàng!", "Phát âm của em tốt hơn tuần trước nhiều, giỏi lắm!"),
+        fresh: L("你今天的汉语说得真好！", "Nǐ jīntiān de Hànyǔ shuō de zhēn hǎo!", "Tiếng Hán hôm nay bạn nói tốt lắm!"),
         haggle: L("学习没有价钱，天天练就行。", "Xuéxí méiyǒu jiàqián, tiāntiān liàn jiù xíng.", "Học không có giá, ngày nào cũng luyện là được."),
-        menu: L("今天的课是第一册第二课：介绍自己。", "Jīntiān de kè shì dì yī cè dì èr kè: jièshào zìjǐ.", "Tiết hôm nay là quyển 1 bài 2: giới thiệu bản thân."),
+        menu: L("我教你打招呼和介绍自己，你想学哪个？", "Wǒ jiāo nǐ dǎ zhāohu hé jièshào zìjǐ, nǐ xiǎng xué nǎge?", "Tôi dạy bạn chào hỏi và giới thiệu bản thân, bạn muốn học cái nào?"),
         when: L("汉语课上午第二节，三点放学。", "Hànyǔ kè shàngwǔ dì èr jié, sān diǎn fàngxué.", "Tiết tiếng Hán tiết hai buổi sáng, ba giờ tan học."),
         dunno: [
-          L("这个我不太清楚，问教务处吧。", "Zhège wǒ bú tài qīngchu, wèn jiàowùchù ba.", "Cái này tôi không rõ lắm, hỏi phòng giáo vụ đi."),
-          L("课本上有，你自己找找看。", "Kèběn shang yǒu, nǐ zìjǐ zhǎo zhǎo kàn.", "Trong sách giáo khoa có, em tự tìm xem.")
+          L("这个我不太清楚，你去问教务处吧。", "Zhège wǒ bú tài qīngchu, nǐ qù wèn jiàowùchù ba.", "Cái này tôi không rõ lắm, bạn hỏi phòng giáo vụ đi."),
+          L("课本上有，你自己找找看。", "Kèběn shang yǒu, nǐ zìjǐ zhǎo zhǎo kàn.", "Trong sách giáo khoa có, bạn tự tìm xem.")
         ],
-        topic: ["课", "汉语", "教程", "第一册", "汉字", "学生", "老师", "书", "点"]
+        topic: ["你好", "我叫", "哪里人", "几岁", "家", "学校", "汉字", "课", "点"]
       },
       {
         id: "cfang", name: "小芳", stall: "上课的", voice: "活泼，爱问问题", walker: true,
         x: 8 * T, y: 8 * T + 24, dir: "right", shirt: "#f2a2c0", hair: "#3a2a22", bun: true,
         route: [[8, 8], [15, 8], [15, 10], [8, 10]], wi: 0,
         goods: [],
-        opener: L("同学！你复习第一册了吗？我有几个字不认识。", "Tóngxué! Nǐ fùxí dì yī cè le ma? Wǒ yǒu jǐ ge zì bù rènshi.", "Bạn ơi! Bạn ôn quyển 1 chưa? Mình có mấy chữ không biết."),
+        opener: L("同学！你吃早饭了吗？我妈妈做了包子。", "Tóngxué! Nǐ chī zǎofàn le ma? Wǒ māma zuòle bāozi.", "Bạn ơi! Bạn ăn sáng chưa? Mẹ mình làm bánh bao rồi."),
         choices: [
-          { say: L("第一课是什么？", "Dì yī kè shì shénme?", "Bài 1 là gì?"), reply: L("第一课是打招呼：你好、谢谢、再见。", "Dì yī kè shì dǎ zhāohu: nǐ hǎo, xièxie, zàijiàn.", "Bài 1 là chào hỏi: nǐ hǎo, cảm ơn, tạm biệt.") },
-          { say: L("我也不懂，咱们一起看。", "Wǒ yě bù dǒng, zánmen yìqǐ kàn.", "Mình cũng không hiểu, cùng xem nào."), reply: L("好！翻到第十二页，一起读。", "Hǎo! Fān dào dì shí'èr yè, yìqǐ dú.", "Được! Lật trang 12, cùng đọc nào.") },
-          { say: L("考试难吗？", "Kǎoshì nán ma?", "Thi có khó không?"), reply: L("不难，把课文读熟就行。", "Bù nán, bǎ kèwén dú shú jiù xíng.", "Không khó, đọc thuộc bài là được.") }
+          { say: L("我吃了，谢谢。", "Wǒ chīle, xièxie.", "Tôi ăn rồi, cảm ơn."), reply: L("好！你今天有几节课？", "Hǎo! Nǐ jīntiān yǒu jǐ jié kè?", "Tốt! Hôm nay bạn có mấy tiết?") },
+          { say: L("我有三节课。", "Wǒ yǒu sān jié kè.", "Tôi có ba tiết."), reply: L("三节课？多啊！你最喜欢哪一节？", "Sān jié kè? Duō a! Nǐ zuì xǐhuan nǎ yì jié?", "Ba tiết à? Nhiều quá! Bạn thích tiết nào nhất?") },
+          { say: L("我喜欢汉语课。", "Wǒ xǐhuan Hànyǔ kè.", "Tôi thích tiết tiếng Hán."), reply: L("我也是！王老师讲得很好。", "Wǒ yě shì! Wáng lǎoshī jiǎng de hěn hǎo.", "Mình cũng vậy! Thầy Vương giảng hay lắm.") }
         ],
-        greet: L("哎，同学！一起复习课文吗？", "Āi, tóngxué! Yìqǐ fùxí kèwén ma?", "Này, bạn! Cùng ôn bài không?"),
-        bye: L("好，明天见！别忘了带书。", "Hǎo, míngtiān jiàn! Bié wàngle dài shū.", "Được, mai gặp! Đừng quên mang sách."),
+        greet: L("哎，同学！一起吃午饭吗？", "Āi, tóngxué! Yìqǐ chī wǔfàn ma?", "Này, bạn! Cùng ăn trưa không?"),
+        bye: L("好，下午见！别迟到。", "Hǎo, xiàwǔ jiàn! Bié chídào.", "Được, chiều gặp! Đừng trễ."),
         price: L("我不卖东西，我是学生。", "Wǒ bú mài dōngxi, wǒ shì xuéshēng.", "Mình không bán gì, mình là học sinh."),
         fresh: L("今天的汉字我都认识啦！", "Jīntiān de Hànzì wǒ dōu rènshi la!", "Chữ Hán hôm nay mình đều biết hết rồi!"),
         haggle: L("我没有钱买东西，哈哈。", "Wǒ méiyǒu qián mǎi dōngxi, hāhā.", "Mình không có tiền mua đồ, ha ha."),
-        menu: L("我在复习第二课，你要一起吗？", "Wǒ zài fùxí dì èr kè, nǐ yào yìqǐ ma?", "Mình đang ôn bài 2, bạn có cùng không?"),
+        menu: L("我在背单词，你一起背吗？", "Wǒ zài bèi dāncí, nǐ yìqǐ bèi ma?", "Mình đang học từ vựng, bạn cùng học không?"),
         when: L("放学是三点，别迟到。", "Fàngxué shì sān diǎn, bié chídào.", "Tan học ba giờ, đừng trễ."),
         dunno: [
           L("这个我也不懂，问老师吧。", "Zhège wǒ yě bù dǒng, wèn lǎoshī ba.", "Cái này mình cũng không hiểu, hỏi thầy đi."),
           L("我不太会，你教我？", "Wǒ bú tài huì, nǐ jiāo wǒ?", "Mình không rành lắm, bạn dạy mình?")
         ],
-        topic: ["课", "第一册", "汉字", "复习", "考试", "学生", "书", "点"]
+        topic: ["课", "汉字", "学生", "老师", "家", "吃", "点", "单词"]
       },
       {
         id: "cgang", name: "小刚", stall: "上课的", voice: "话少，认真", walker: true,
         x: 15 * T, y: 10 * T + 24, dir: "left", shirt: "#7b4bb5", hair: "#2a1c14",
         route: [[15, 10], [7, 10], [7, 8], [15, 8]], wi: 0,
         goods: [],
-        opener: L("……你也在复习第一册？", "...Nǐ yě zài fùxí dì yī cè?", "...Bạn cũng đang ôn quyển 1 à?"),
+        opener: L("……你吃饭了吗？", "...Nǐ chīfàn le ma?", "...Bạn ăn cơm chưa?"),
         choices: [
-          { say: L("第二课是什么？", "Dì èr kè shì shénme?", "Bài 2 là gì?"), reply: L("第二课是介绍自己：我叫、你叫什么。", "Dì èr kè shì jièshào zìjǐ: wǒ jiào, nǐ jiào shénme.", "Bài 2 là giới thiệu bản thân: tôi tên, bạn tên gì.") },
-          { say: L("我们一起读吧。", "Wǒmen yìqǐ dú ba.", "Mình cùng đọc nhé."), reply: L("好。你读，我听。", "Hǎo. Nǐ dú, wǒ tīng.", "Được. Bạn đọc, mình nghe.") },
-          { say: L("明天考试吗？", "Míngtiān kǎoshì ma?", "Mai có thi không?"), reply: L("下周五考试，别忘了。", "Xià zhōusì kǎoshì, bié wàngle.", "Thi thứ sáu tuần sau, đừng quên.") }
+          { say: L("吃了。你呢？", "Chīle. Nǐ ne?", "Ăn rồi. Còn bạn?"), reply: L("……还没吃。", "...Hái méi chī.", "...Chưa ăn.") },
+          { say: L("下午有课吗？", "Xiàwǔ yǒu kè ma?", "Chiều có tiết không?"), reply: L("……有，汉语课。", "...Yǒu, Hànyǔ kè.", "...Có, tiết tiếng Hán.") },
+          { say: L("你叫什么？", "Nǐ jiào shénme?", "Bạn tên gì?"), reply: L("……小刚。你呢？", "...Xiǎo Gāng. Nǐ ne?", "...Tiểu Cương. Còn bạn?") }
         ],
         greet: L("……你好。", "...Nǐ hǎo.", "...Chào bạn."),
         bye: L("……明见。", "...Míng jiàn.", "...Mai gặp."),
         price: L("我不卖东西。", "Wǒ bú mài dōngxi.", "Tôi không bán gì."),
         fresh: L("……嗯，今天的字我认识。", "...Mm, jīntiān de zì wǒ rènshi.", "...Ừm, chữ hôm nay tôi biết."),
         haggle: L("……我没有钱。", "...Wǒ méiyǒu qián.", "...Tôi không có tiền."),
-        menu: L("……我在看第三课。", "...Wǒ zài kàn dì sān kè.", "...Tôi đang xem bài 3."),
+        menu: L("……我在看书。", "...Wǒ zài kàn shū.", "...Tôi đang đọc sách."),
         when: L("……三点放学。", "...Sān diǎn fàngxué.", "...Ba giờ tan học."),
         dunno: [
           L("……我也不知道。", "...Wǒ yě bù zhīdào.", "...Tôi cũng không biết."),
           L("……问小芳吧。", "...Wèn Xiǎofāng ba.", "...Hỏi Tiểu Phương đi.")
         ],
-        topic: ["课", "第一册", "汉字", "考试", "学生", "书"]
+        topic: ["课", "汉字", "吃", "学生", "书", "家"]
       },
       {
         id: "cbook", name: "小丽", stall: "教材角", voice: "热心，管教材",
@@ -858,23 +858,23 @@
           { zh: "汉语教程第二册", keys: ["第二册", "第二册"], price: "四十五块", sold: L("好，四十五块。练完第一册再买这个。", "Hǎo, sìshíwǔ kuài. Liànwán dì yī cè zài mǎi zhège.", "Được, bốn mươi lăm đồng. Luyện xong quyển 1 rồi mua quyển này.") },
           { zh: "汉语口语", keys: ["口语", "kǒuyǔ", "kouyu"], price: "三十二块", sold: L("好，三十二块。练发音用的。", "Hǎo, sānshí'èr kuài. Liàn fāyīn yòng de.", "Được, ba mươi hai đồng. Dùng để luyện phát âm.") }
         ],
-        opener: L("同学，要买汉语教程吗？第一册、第二册都有。", "Tóngxué, yào mǎi Hànyǔ jiàochéng ma? Dì yī cè, dì èr cè dōu yǒu.", "Bạn ơi, mua giáo trình Hán ngữ không? Có quyển 1, quyển 2."),
+        opener: L("同学，买书吗？汉语教程、口语都有。", "Tóngxué, mǎi shū ma? Hànyǔ jiàochéng, kǒuyǔ dōu yǒu.", "Bạn ơi, mua sách không? Có giáo trình, khẩu ngữ."),
         choices: [
           { say: L("汉语教程第一册多少钱？", "Hànyǔ jiàochéng dì yī cè duōshao qián?", "Giáo trình Hán ngữ quyển 1 bao nhiêu?"), reply: L("四十五块，学生价。", "Sìshíwǔ kuài, xuéshēng jià.", "Bốn mươi lăm đồng, giá sinh viên.") },
-          { say: L("我买一本汉语教程第一册。", "Wǒ mǎi yì běn Hànyǔ jiàochéng dì yī cè.", "Tôi mua một quyển giáo trình Hán ngữ quyển 1."), reply: L("好，四十五块。第一册是入门，先学这个。", "Hǎo, sìshíwǔ kuài. Dì yī cè shì rùmén, xiān xué zhège.", "Được, bốn mươi lăm đồng. Quyển 1 là nhập môn, học quyển này trước."), item: "汉语教程第一册" },
-          { say: L("第一册和第二册有什么不同？", "Dì yī cè hé dì èr cè yǒu shénme bùtóng?", "Quyển 1 và quyển 2 khác nhau thế nào?"), reply: L("第一册是入门，第二册难一点。先学完第一册。", "Dì yī cè shì rùmén, dì èr cè nán yìdiǎn. Xiān xuéwán dì yī cè.", "Quyển 1 là nhập môn, quyển 2 khó hơn. Học xong quyển 1 trước.") }
+          { say: L("我买一本汉语教程第一册。", "Wǒ mǎi yì běn Hànyǔ jiàochéng dì yī cè.", "Tôi mua một quyển giáo trình Hán ngữ quyển 1."), reply: L("好，四十五块。学生价。", "Hǎo, sìshíwǔ kuài. Xuéshēng jià.", "Được, bốn mươi lăm đồng. Giá sinh viên."), item: "汉语教程第一册" },
+          { say: L("有汉语词典吗？", "Yǒu Hànyǔ cídiǎn ma?", "Có từ điển tiếng Hán không?"), reply: L("有，二十八块，查词用的。", "Yǒu, èrshíbā kuài, chá cí yòng de.", "Có, hai mươi tám đồng, dùng tra từ.") }
         ],
         greet: L("同学！又来买书啦？", "Tóngxué! Yòu lái mǎi shū la?", "Bạn ơi! Lại mua sách à?"),
         bye: L("好，拿好书，慢走！", "Hǎo, ná hǎo shū, màn zǒu!", "Được, cầm kỹ sách, đi thong thả!"),
         price: L("汉语教程四十五，口语三十二，都是学生价。", "Hànyǔ jiàochéng sìshíwǔ, kǒuyǔ sānshí'èr, dōu shì xuéshēng jià.", "Giáo trình bốn mươi lăm, khẩu ngữ ba mươi hai, đều giá sinh viên."),
         fresh: L("书都是新的，没用过。", "Shū dōu shì xīn de, méi yòngguo.", "Sách đều mới, chưa ai dùng."),
         haggle: L("学生价已经便宜啦，不能再少。", "Xuéshēng jià yǐjīng piányi la, bù néng zài shǎo.", "Giá sinh viên đã rẻ rồi, không bớt thêm được."),
-        menu: L("汉语教程第一册、第二册、汉语口语，你要哪个？", "Hànyǔ jiàochéng dì yī cè, dì èr cè, Hànyǔ kǒuyǔ, nǐ yào nǎge?", "Giáo trình quyển 1, quyển 2, khẩu ngữ, lấy quyển nào?"),
+        menu: L("汉语教程、汉语口语、汉语词典，你要哪个？", "Hànyǔ jiàochéng, Hànyǔ kǒuyǔ, Hànyǔ cídiǎn, nǐ yào nǎge?", "Giáo trình, khẩu ngữ, từ điển, lấy quyển nào?"),
         dunno: [
           L("这个我不清楚，我就管教材。", "Zhège wǒ bù qīngchu, wǒ jiù guǎn jiàocái.", "Cái này tôi không rõ, tôi chỉ lo giáo trình."),
           L("你问王老师吧，我这儿只有书。", "Nǐ wèn Wáng lǎoshī ba, wǒ zhèr zhǐ yǒu shū.", "Bạn hỏi thầy Vương đi, chỗ tôi chỉ có sách.")
         ],
-        topic: ["汉语教程", "第一册", "第二册", "口语", "书", "块", "买", "要", "学生"]
+        topic: ["汉语教程", "口语", "词典", "书", "块", "买", "要", "学生", "汉字"]
       }
     ];
     const bookNpcs = [
@@ -912,24 +912,24 @@
         x: 7 * T, y: 9 * T + 24, dir: "right", shirt: "#7ec8ea", hair: "#2a1c14", bun: true,
         route: [[7, 9], [15, 9], [15, 11], [7, 11]], wi: 0,
         goods: [],
-        opener: L("哇，这本汉语教程第一册我也有！你看到第几课了？", "Wā, zhè běn Hànyǔ jiàochéng dì yī cè wǒ yě yǒu! Nǐ kàndào dì jǐ kè le?", "Oa, quyển giáo trình Hán ngữ 1 này mình cũng có! Bạn học tới bài mấy rồi?"),
+        opener: L("同学！你也学中文吗？我在看这本口语书。", "Tóngxué! Nǐ yě xué Zhōngwén ma? Wǒ zài kàn zhè běn kǒuyǔ shū.", "Bạn ơi! Bạn cũng học tiếng Trung à? Mình đang đọc sách khẩu ngữ này."),
         choices: [
-          { say: L("我学到第三课了。", "Wǒ xué dào dì sān kè le.", "Tôi học tới bài 3 rồi."), reply: L("第三课是数字：一、二、三、十。", "Dì sān kè shì shùzì: yī, èr, sān, shí.", "Bài 3 là số đếm: một, hai, ba, mười.") },
-          { say: L("口语书有用吗？", "Kǒuyǔ shū yǒuyòng ma?", "Sách khẩu ngữ có ích không?"), reply: L("有用，练发音的，比教程难一点。", "Yǒuyòng, liàn fāyīn de, bǐ jiàochéng nán yìdiǎn.", "Có ích, luyện phát âm, khó hơn giáo trình chút.") },
-          { say: L("词典多少钱？", "Cídiǎn duōshao qián?", "Từ điển bao nhiêu tiền?"), reply: L("二十八块，查词用的。", "Èrshíbā kuài, chá cí yòng de.", "Hai mươi tám đồng, dùng tra từ.") }
+          { say: L("我也在学中文。", "Wǒ yě zài xué Zhōngwén.", "Tôi cũng đang học tiếng Trung."), reply: L("太好了！你学到哪儿了？", "Tài hǎo le! Nǐ xué dào nǎr le?", "Tốt quá! Bạn học tới đâu rồi?") },
+          { say: L("我学了两个月。", "Wǒ xuéle liǎng ge yuè.", "Tôi học được hai tháng."), reply: L("两个月了？不错！我家里人也想学。", "Liǎng ge yuè le? Búcuò! Wǒ jiāli rén yě xiǎng xué.", "Hai tháng rồi à? Không tệ! Người nhà mình cũng muốn học.") },
+          { say: L("这本书难吗？", "Zhè běn shū nán ma?", "Quyển sách này khó không?"), reply: L("不难，里面的对话很好玩。", "Bù nán, lǐmiàn de duìhuà hěn hǎowán.", "Không khó, hội thoại trong đó hay lắm.") }
         ],
         greet: L("同学！又来书店啦？", "Tóngxué! Yòu lái shūdiàn la?", "Bạn ơi! Lại tới nhà sách à?"),
         bye: L("好，慢慢看，不着急。", "Hǎo, mànmàn kàn, bù zháojí.", "Được, cứ từ từ xem, không vội."),
         price: L("我不卖书，我是来看书的。", "Wǒ bú mài shū, wǒ shì lái kàn shū de.", "Mình không bán sách, mình đến xem sách."),
-        fresh: L("这本教程的汉字我都认识啦！", "Zhè běn jiàochéng de Hànzì wǒ dōu rènshi la!", "Chữ Hán trong giáo trình này mình đều biết hết rồi!"),
+        fresh: L("书上的汉字我都认识啦！", "Shū shang de Hànzì wǒ dōu rènshi la!", "Chữ Hán trong sách mình đều biết hết rồi!"),
         haggle: L("我没有钱，我只看书。", "Wǒ méiyǒu qián, wǒ zhǐ kàn shū.", "Mình không có tiền, mình chỉ xem sách."),
-        menu: L("我在看第二册，你要一起看吗？", "Wǒ zài kàn dì èr cè, nǐ yào yìqǐ kàn ma?", "Mình đang xem quyển 2, bạn cùng xem không?"),
+        menu: L("我在看口语书，你要一起看吗？", "Wǒ zài kàn kǒuyǔ shū, nǐ yào yìqǐ kàn ma?", "Mình đang xem sách khẩu ngữ, bạn cùng xem không?"),
         when: L("书店九点关门，还早。", "Shūdiàn jiǔ diǎn guānmén, hái zǎo.", "Nhà sách đóng chín giờ, còn sớm."),
         dunno: [
           L("这个我不知道，问老板吧。", "Zhège wǒ bù zhīdào, wèn lǎobǎn ba.", "Cái này mình không biết, hỏi ông chủ đi."),
           L("我只是来看书的，不太清楚。", "Wǒ zhǐ shì lái kàn shū de, bú tài qīngchu.", "Mình chỉ đến xem sách, không rõ lắm.")
         ],
-        topic: ["汉语教程", "第一册", "第二册", "口语", "词典", "书", "课", "汉字"]
+        topic: ["中文", "汉语", "书", "口语", "汉字", "学", "家", "看"]
       },
       {
         id: "bxue", name: "小杰", stall: "买书的", voice: "急性子，赶时间", walker: true,
