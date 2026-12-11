@@ -1106,15 +1106,42 @@ ${styleRule}`;
         try { raw = await t(); if (raw) break; } catch (e) { lastErr = e; }
       }
       if (!raw) throw lastErr || new Error("no llm");
-      const obj = extractJSON(raw);
-      const line = obj && obj.zh
-        ? { zh: obj.zh, py: obj.py || "", vi: obj.vi || "" }
-        : { zh: String(raw).replace(/```[\s\S]*?```/g, "").trim().slice(0, 180), py: "", vi: "" };
-      if (obj && obj.mem) addMemoryFact(obj.mem);
+      const line = parseReply(raw);
+      if (line.mem) addMemoryFact(line.mem);
       logTrainPair(npc, text, line.zh);
       appendTrainLog(npc, text, line.zh);
       if (due.length) pendingSrs = due;
       return { line, item: guessItem(npc, text, line.zh), note: "" };
+    }
+    // Parse loi lech: uu tien JSON, sau do tim tung field "zh"/"py"/"vi",
+    // cuoi cung tach theo dong (dong Han = zh, dong latin = py, con lai = vi).
+    // Dam bao zh khong bao gio chua pinyin/nhan "vi:" de TTS chi doc chu Han.
+    function parseReply(raw) {
+      const obj = extractJSON(raw);
+      if (obj && obj.zh) {
+        return { zh: String(obj.zh).trim(), py: String(obj.py || "").trim(), vi: String(obj.vi || "").trim(), mem: obj.mem };
+      }
+      let s = String(raw || "").replace(/```[\s\S]*?```/g, "").trim();
+      const pick = (k) => {
+        const m = s.match(new RegExp('"' + k + '"\\s*:\\s*"((?:[^"\\\\]|\\\\.)*)"'));
+        return m ? m[1].replace(/\\"/g, '"').trim() : "";
+      };
+      let zh = pick("zh"), py = pick("py"), vi = pick("vi"), mem;
+      if (zh) {
+        const mm = s.match(/"mem"\s*:\s*"((?:[^"\\\\]|\\\\.)*)"/);
+        if (mm) mem = mm[1];
+      }
+      if (!zh) {
+        const lines = s.split(/\n+/).map((l) => l.trim()).filter(Boolean);
+        zh = lines.find((l) => /[一-鿿]/.test(l)) || lines[0] || "";
+        const rest = lines.filter((l) => l !== zh);
+        py = rest.find((l) => /^[a-zA-Zāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜü\s'.,!?:;·-]+$/.test(l) && /[a-zA-Z]/.test(l)) || "";
+        vi = rest.filter((l) => l !== py).join(" ").replace(/^vi\s*[:：]\s*/i, "").trim();
+      }
+      zh = String(zh).split("\n")[0].replace(/^(zh|py|vi)\s*[:：]\s*/i, "").trim().slice(0, 180);
+      py = String(py).split("\n")[0].trim().slice(0, 200);
+      vi = String(vi).replace(/^vi\s*[:：]\s*/i, "").trim().slice(0, 200);
+      return { zh, py, vi, mem };
     }
     function guessItem(npc, userText, reply) {
       if (!has(userText, ["买", "要"])) return null;
@@ -1385,8 +1412,10 @@ ${styleRule}`;
       if (nxt) setTimeout(() => sendFree(nxt.npc, nxt.text), 250);
     }
     function speak(text) {
-      if (!window.speechSynthesis || !text || text === "……") return;
-      const u = new SpeechSynthesisUtterance(text);
+      // Chi doc dong chu Han dau tien — cat bo pinyin/tieng Viet neu lo vao.
+      const zh = String(text || "").split("\n")[0].replace(/[^\u4e00-\u9fff\u3400-\u4dbf，。！？、；：（）“”‘’…—·\s0-9]/g, "").trim();
+      if (!window.speechSynthesis || !zh || zh === "……") return;
+      const u = new SpeechSynthesisUtterance(zh);
       u.lang = "zh-CN";
       u.rate = 0.86;
       speechSynthesis.cancel();
