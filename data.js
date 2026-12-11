@@ -841,6 +841,37 @@
       if (p.from) n.from = p.from;
     });
 
+    // Vi tri cua tung NPC giao nhiem vu: [zh, vi] — de user biet DEN DAU TIM AI
+    const NPC_SPOTS = {
+      veg:     ["菜市场·林阿姨的菜摊", "quầy rau của dì Lâm ở chợ"],
+      meat:    ["菜市场·王老板的肉摊", "quầy thịt của anh Vương ở chợ"],
+      tofu:    ["菜市场·刘阿姨的豆腐摊", "quầy đậu phụ của dì Lưu ở chợ"],
+      snack:   ["菜市场·张哥的小吃摊", "quầy ăn vặt của anh Trương ở chợ"],
+      fruit:   ["菜市场·陈叔叔的水果摊", "quầy trái cây của chú Trần ở chợ"],
+      fish:    ["菜市场·赵叔的鱼摊", "quầy cá của chú Triệu ở chợ"],
+      bao:     ["菜市场·周奶奶的包子摊", "quầy bánh bao của bà Chu ở chợ"],
+      mei:     ["菜市场里", "trong chợ"],
+      zhou:    ["菜市场里", "trong chợ"],
+      dou:     ["菜市场里", "trong chợ"],
+      fang:    ["菜市场里", "trong chợ"],
+      jun:     ["菜市场里", "trong chợ"],
+      shu:     ["菜市场里", "trong chợ"],
+      tix:     ["火车站·售票处", "quầy vé ga tàu"],
+      kiosk:   ["火车站·小卖部", "tạp hóa ga tàu"],
+      noodle:  ["火车站·面摊", "quầy mì ga tàu"],
+      porter:  ["火车站候车厅", "sảnh chờ ga tàu"],
+      rain:    ["火车站候车厅", "sảnh chờ ga tàu"],
+      chen:    ["火车站候车厅", "sảnh chờ ga tàu"],
+      wang:    ["火车站候车厅", "sảnh chờ ga tàu"],
+      fang2:   ["火车站候车厅", "sảnh chờ ga tàu"],
+      teacher: ["学校·教学楼前", "trước tòa nhà trường"],
+      store:   ["学校·小卖部", "tạp hóa trường"],
+      canteen: ["学校·食堂窗口", "căng tin trường"],
+      ming:    ["学校里", "trong trường"],
+      hong:    ["学校里", "trong trường"],
+      dad:     ["学校门口", "cổng trường"],
+      guard:   ["学校大门", "cổng lớn trường"]
+    };
     // Nhiem vu ngay/tuan — NPC giao truc tiep khi noi chuyen (giver = npc id).
     // ev: buy / chat / chat_npc / visit / srs_ok / price / hsk2 / buy_scene
     const DAILY_POOL = [

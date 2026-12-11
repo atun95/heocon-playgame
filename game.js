@@ -963,7 +963,8 @@ ${styleRule}`;
       const out = [];
       pickSeeded(DAILY_POOL, "d:" + dk, 3).forEach((tpl) =>
         out.push({ key: tpl.id + "@" + dk, tpl, period: "day", unlockDay: 0 }));
-      pickSeeded(WEEKLY_POOL, "w:" + wk, 14).forEach((tpl, i) =>
+      // Tam tat nhiem vu tuan — chi lam nhiem vu ngay truoc mat
+      pickSeeded(WEEKLY_POOL, "w:" + wk, 0).forEach((tpl, i) =>
         out.push({ key: tpl.id + "@" + wk, tpl, period: "week", unlockDay: Math.floor(i / 2) }));
       return out;
     }
@@ -1029,16 +1030,17 @@ ${styleRule}`;
       };
       const row = (inst) => {
         const st = questSt(data, inst);
-        const status = st.st === 2 ? "✅" : st.st === 1 ? `${st.p}/${inst.tpl.n}` : "找" + npcName(inst.tpl.giver);
-        return `<div class="quest ${st.st === 2 ? "done" : st.st === 1 ? "act" : ""}"><b>${st.st === 2 ? "✅ " : ""}${inst.tpl.zh}</b><span>${inst.tpl.vi} · ${npcName(inst.tpl.giver)}</span><em>${status}</em></div>`;
+        const spot = NPC_SPOTS[inst.tpl.giver] || ["", ""];
+        const status = st.st === 2 ? "✅" : st.st === 1 ? `${st.p}/${inst.tpl.n}` : `📍${spot[0]}`;
+        return `<div class="quest ${st.st === 2 ? "done" : st.st === 1 ? "act" : ""}"><b>${st.st === 2 ? "✅ " : ""}${inst.tpl.zh}</b><span>${inst.tpl.vi} · ${spot[1]}找${npcName(inst.tpl.giver)}</span><em>${status}</em></div>`;
       };
       const inst = questInstances().filter(questUnlocked);
       const day = inst.filter((i) => i.period === "day");
       const week = inst.filter((i) => i.period === "week");
       const cnt = (arr) => arr.filter((i) => questSt(data, i).st === 2).length;
       el.innerHTML =
-        `<div class="quest-sec">今日任务 · ${cnt(day)}/${day.length}</div>` + day.map(row).join("") +
-        `<div class="quest-sec">本周任务 · ${cnt(week)}/${week.length}</div>` + week.map(row).join("");
+        (day.length ? `<div class="quest-sec">今日任务 · ${cnt(day)}/${day.length}</div>` + day.map(row).join("") : "") +
+        (week.length ? `<div class="quest-sec">本周任务 · ${cnt(week)}/${week.length}</div>` + week.map(row).join("") : "");
     }
     function refreshQuests() { renderQuests(); }
     function logTrainPair(npc, q, a) {
@@ -1111,10 +1113,6 @@ ${styleRule}`;
       if (obj && obj.mem) addMemoryFact(obj.mem);
       logTrainPair(npc, text, line.zh);
       appendTrainLog(npc, text, line.zh);
-      npc.history.push({ role: "user", content: text });
-      npc.history.push({ role: "assistant", content: line.zh });
-      if (npc.history.length > 16) npc.history.splice(0, npc.history.length - 16);
-      saveNpcMemory();
       if (due.length) pendingSrs = due;
       return { line, item: guessItem(npc, text, line.zh), note: "" };
     }
@@ -1137,7 +1135,10 @@ ${styleRule}`;
       ).join("");
       const offers = busy ? [] : questOffersFor(npc.id);
       const offerHtml = offers.length
-        ? `<div class="choices">${offers.map((o) => `<button type="button" data-q="${o.key}"><b>📋 ${o.tpl.zh}</b><small>${o.tpl.vi}</small></button>`).join("")}</div>`
+        ? `<div class="choices">${offers.map((o) => {
+            const spot = NPC_SPOTS[o.tpl.giver] || ["", ""];
+            return `<button type="button" data-q="${o.key}"><b>📋 ${o.tpl.zh}</b><small>${o.tpl.vi} · ${spot[1]}</small></button>`;
+          }).join("")}</div>`
         : "";
       box.hidden = false;
       box.innerHTML = `
@@ -1335,12 +1336,19 @@ ${styleRule}`;
       } catch (e) {}
       return localReply(npc, text);
     }
-    async function sendFree(npc) {
+    const sendQueue = [];
+    async function sendFree(npc, presetText) {
       const input = document.getElementById("free");
-      const text = input.value.trim();
-      if (!text || busy) return;
+      const text = (presetText != null ? presetText : input.value).trim();
+      if (!text) return;
+      if (busy) {
+        sendQueue.push({ npc, text });
+        if (presetText == null) input.value = "";
+        return;
+      }
       srsGrade(text);
       said = { zh: text };
+      if (presetText == null) input.value = "";
       busy = true;
       note = "";
       current = L("……", "", "");
@@ -1355,6 +1363,12 @@ ${styleRule}`;
       if (ans.line && ans.line.zh && !ans.line.py) {
         ans.line.py = await fetchPinyin(ans.line.zh);
       }
+      // Moi nguon tra loi (LLM / fallback / localReply) deu ghi vao history
+      // de NPC nho ngu canh — truoc day fallback khong ghi nen de lac de.
+      npc.history.push({ role: "user", content: text });
+      npc.history.push({ role: "assistant", content: ans.line.zh });
+      if (npc.history.length > 16) npc.history.splice(0, npc.history.length - 16);
+      saveNpcMemory();
       busy = false;
       current = ans.line;
       note = ans.note || "";
@@ -1367,6 +1381,8 @@ ${styleRule}`;
       if (hsk2Hits.length) questEvent("hsk2", { markers: hsk2Hits });
       renderTalk();
       speak(ans.line.zh);
+      const nxt = sendQueue.shift();
+      if (nxt) setTimeout(() => sendFree(nxt.npc, nxt.text), 250);
     }
     function speak(text) {
       if (!window.speechSynthesis || !text || text === "……") return;
