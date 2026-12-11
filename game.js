@@ -989,9 +989,8 @@ ${styleRule}`;
         { role: "user", content: text }
       ];
       // Model chung do chủ game cấu hình trong Supabase Edge Function (secrets
-      // LLM_BASE_URL / LLM_KEY / LLM_MODEL). Lỗi thì fallback pollinations miễn phí.
-      let raw = "";
-      try {
+      // LLM_BASE_URL / LLM_KEY / LLM_MODEL). Lỗi thi fallback pollinations 2 lan.
+      const fetchEdge = async () => {
         const ctrl = new AbortController();
         const timer = setTimeout(() => ctrl.abort(), 30000);
         const r = await fetch(CLOUD_URL + "/functions/v1/llm", {
@@ -1007,10 +1006,11 @@ ${styleRule}`;
         clearTimeout(timer);
         const data = await r.json().catch(() => ({}));
         if (!r.ok) throw new Error(data.error || "llm " + r.status);
-        raw = data.text || "";
-      } catch (e) {
+        return data.text || "";
+      };
+      const fetchPolli = async () => {
         const ctrl = new AbortController();
-        const timer = setTimeout(() => ctrl.abort(), 18000);
+        const timer = setTimeout(() => ctrl.abort(), 20000);
         const r = await fetch("https://text.pollinations.ai/openai", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -1022,9 +1022,14 @@ ${styleRule}`;
         if (!r.ok) throw new Error(body.slice(0, 80));
         try {
           const data = JSON.parse(body);
-          raw = data.choices?.[0]?.message?.content || body;
-        } catch (e2) { raw = body; }
+          return data.choices?.[0]?.message?.content || body;
+        } catch (e2) { return body; }
+      };
+      let raw = "", lastErr = null;
+      for (const t of [fetchEdge, fetchPolli, fetchPolli]) {
+        try { raw = await t(); if (raw) break; } catch (e) { lastErr = e; }
       }
+      if (!raw) throw lastErr || new Error("no llm");
       const obj = extractJSON(raw);
       const line = obj && obj.zh
         ? { zh: obj.zh, py: obj.py || "", vi: obj.vi || "" }
@@ -1209,6 +1214,22 @@ ${styleRule}`;
     function stopVoice() {
       if (voiceHolding && voiceRec) { try { voiceRec.stop(); } catch (e) {} }
     }
+    // Khi LLM chet han: uu tien cau tra loi THAT cua user khac (train_examples),
+    // cuoi cung moi dung localReply mau cung.
+    async function fallbackReply(npc, text) {
+      try {
+        const pool = await getTrainExamples(npc);
+        const ex = pickTrainExamples(pool, text, 1)[0];
+        if (ex && ex.a && ex.a.length < 300) {
+          return {
+            line: { zh: ex.a, py: "", vi: "" },
+            item: guessItem(npc, text, ex.a),
+            note: "这是真人网友之前的回答。"
+          };
+        }
+      } catch (e) {}
+      return localReply(npc, text);
+    }
     async function sendFree(npc) {
       const input = document.getElementById("free");
       const text = input.value.trim();
@@ -1223,8 +1244,8 @@ ${styleRule}`;
       try {
         ans = await llmReply(npc, text);
       } catch (e) {
-        ans = localReply(npc, text);
-        ans.note = "网上没连上，摊主先用现成的话。";
+        ans = await fallbackReply(npc, text);
+        if (!ans.note) ans.note = "网上没连上，摊主先用现成的话。";
       }
       busy = false;
       current = ans.line;
