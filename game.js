@@ -729,9 +729,10 @@
 - 对方名字叫「${actorName}」，熟了可以顺口叫一声，别每句都叫。记住前面聊过的内容，不重新自我介绍，不重复刚刚说过的话。
 - 如果对方打了错别字、用拼音或夹杂少量越南语，像热心${W.warm}一样直接猜懂意思，用自然的中文接住话茬并顺带给出地道说法，不要说教，不要提人工智能或模型。
 - 对方问基本情况（你是谁、叫什么、几岁、家人、哪里人、做什么工作、会不会中文、现在几点）时，就按你的身份自然简短地回答，编合理但符合人设的细节；答不上来就像真人一样说不知道或让对方去问别人，别答非所问。
+- 用词尽量简单口语化，优先 HSK1-2 常用词，别用生僻字、书面语和成语；想说难词就换简单说法或顺口解释一句。
 ${hskNote}- ${levelNote}
 ${boughtNote}${factsNote ? "\n" + factsNote : ""}${personaNote}
-只输出合法 JSON，不要 markdown：{"zh":"自然口语中文","py":"带声调拼音","vi":"一句自然越南语"}
+只输出合法 JSON，不要 markdown：{"zh":"自然口语中文","py":"带声调拼音（必填，不能空）","vi":"一句自然越南语"}
 如果对方刚提到值得记住的个人喜好、家里几口人、${W.mem}，可加一个可选短字段 "mem":"十几个字以内的中文备忘"；没有新信息就不要加 "mem"。`;
       if (npc.walker) {
         if (worldKey === "station") {
@@ -1216,6 +1217,30 @@ ${styleRule}`;
     }
     // Khi LLM chet han: uu tien cau tra loi THAT cua user khac (train_examples),
     // cuoi cung moi dung localReply mau cung.
+    // Model bo sot py -> goi nhanh pollinations danh dau pinyin (chi khi can)
+    async function fetchPinyin(zh) {
+      try {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 10000);
+        const r = await fetch("https://text.pollinations.ai/openai", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: ctrl.signal,
+          body: JSON.stringify({
+            model: "openai", temperature: 0,
+            messages: [
+              { role: "system", content: "你是拼音标注器。只输出带声调拼音原文，不加解释、不加汉字。" },
+              { role: "user", content: zh }
+            ]
+          })
+        });
+        clearTimeout(timer);
+        const body = await r.text();
+        if (!r.ok) return "";
+        const data = JSON.parse(body);
+        return String(data.choices?.[0]?.message?.content || "").trim().slice(0, 300);
+      } catch (e) { return ""; }
+    }
     async function fallbackReply(npc, text) {
       try {
         const pool = await getTrainExamples(npc);
@@ -1246,6 +1271,9 @@ ${styleRule}`;
       } catch (e) {
         ans = await fallbackReply(npc, text);
         if (!ans.note) ans.note = "网上没连上，摊主先用现成的话。";
+      }
+      if (ans.line && ans.line.zh && !ans.line.py) {
+        ans.line.py = await fetchPinyin(ans.line.zh);
       }
       busy = false;
       current = ans.line;
