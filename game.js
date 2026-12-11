@@ -1101,9 +1101,17 @@ ${styleRule}`;
           return data.choices?.[0]?.message?.content || body;
         } catch (e2) { return body; }
       };
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       let raw = "", lastErr = null;
-      for (const t of [fetchEdge, fetchPolli, fetchPolli]) {
-        try { raw = await t(); if (raw) break; } catch (e) { lastErr = e; }
+      // edge -> polli -> nghi -> polli -> nghi -> polli: thua nhung it rot
+      // fallback hon, dac biet khi user chat nhanh bi rate-limit.
+      const tries = [fetchEdge, fetchPolli, fetchPolli, fetchPolli];
+      for (let i = 0; i < tries.length; i++) {
+        try {
+          raw = await tries[i]();
+          if (raw) break;
+        } catch (e) { lastErr = e; }
+        if (!raw && i < tries.length - 1) await sleep(1200 * (i + 1));
       }
       if (!raw) throw lastErr || new Error("no llm");
       const line = parseReply(raw);
@@ -1349,14 +1357,47 @@ ${styleRule}`;
         return String(data.choices?.[0]?.message?.content || "").trim().slice(0, 300);
       } catch (e) { return ""; }
     }
+    // Co hoi cuoi: request toi gian (khong history, khong examples) -> it token
+    // hon nen de qua rate-limit hon prompt day du.
+    async function lastChanceReply(npc, text) {
+      try {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 18000);
+        const r = await fetch("https://text.pollinations.ai/openai", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: ctrl.signal,
+          body: JSON.stringify({
+            model: "openai",
+            temperature: 0.8,
+            messages: [
+              { role: "system", content: `你是中国${npc.stall ? "摊位" : "市集"}里的${npc.name}（${npc.voice || "热情朴实"}）。用简单口语中文回一句，像真人聊天，别超过两句。只输出JSON：{"zh":"中文","py":"拼音","vi":"越南语"}` },
+              { role: "user", content: text }
+            ]
+          })
+        });
+        clearTimeout(timer);
+        if (!r.ok) return null;
+        const data = await r.json().catch(() => ({}));
+        const raw = data.choices?.[0]?.message?.content || "";
+        const line = parseReply(raw);
+        return line.zh ? { line: { zh: line.zh, py: line.py, vi: line.vi }, item: guessItem(npc, text, line.zh), note: "" } : null;
+      } catch (e) { return null; }
+    }
     async function fallbackReply(npc, text) {
+      // 1) Thu LLM 1 lan nua voi prompt toi gian
+      const mini = await lastChanceReply(npc, text);
+      if (mini) return mini;
+      // 2) Cau tra loi THAT cua user khac, chi khi du giong cau hoi
       try {
         const pool = await getTrainExamples(npc);
-        const ex = pickTrainExamples(pool, text, 1)[0];
-        if (ex && ex.a && ex.a.length < 300) {
+        const qBig = featBigrams(text), qTok = featTokens(text);
+        const scored = (pool || []).map((e) => ({ e, s: scoreExample(e, qBig, qTok) })).sort((a, b) => b.s - a.s);
+        const best = scored[0];
+        if (best && best.s >= 3 && best.e.a && best.e.a.length < 300) {
           return {
-            line: { zh: ex.a, py: "", vi: "" },
-            item: guessItem(npc, text, ex.a),
+            line: { zh: best.e.a, py: "", vi: "" },
+            item: guessItem(npc, text, best.e.a),
             note: "这是真人网友之前的回答。"
           };
         }
