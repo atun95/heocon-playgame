@@ -805,7 +805,7 @@
       {
         id: "cfang", name: "小芳", stall: "上课的", voice: "活泼，爱问问题", walker: true,
         x: 8 * T, y: 8 * T + 24, dir: "right", shirt: "#f2a2c0", hair: "#3a2a22", bun: true,
-        route: [[8, 8], [15, 8], [15, 10], [8, 10]],
+        route: [[8, 8], [15, 8], [15, 10], [8, 10]], wi: 0,
         goods: [],
         opener: L("同学！你复习第一册了吗？我有几个字不认识。", "Tóngxué! Nǐ fùxí dì yī cè le ma? Wǒ yǒu jǐ ge zì bù rènshi.", "Bạn ơi! Bạn ôn quyển 1 chưa? Mình có mấy chữ không biết."),
         choices: [
@@ -829,7 +829,7 @@
       {
         id: "cgang", name: "小刚", stall: "上课的", voice: "话少，认真", walker: true,
         x: 15 * T, y: 10 * T + 24, dir: "left", shirt: "#7b4bb5", hair: "#2a1c14",
-        route: [[15, 10], [7, 10], [7, 8], [15, 8]],
+        route: [[15, 10], [7, 10], [7, 8], [15, 8]], wi: 0,
         goods: [],
         opener: L("……你也在复习第一册？", "...Nǐ yě zài fùxí dì yī cè?", "...Bạn cũng đang ôn quyển 1 à?"),
         choices: [
@@ -910,7 +910,7 @@
       {
         id: "bxiaoyu", name: "小雨", stall: "看书的", voice: "爱看书，好奇", walker: true,
         x: 7 * T, y: 9 * T + 24, dir: "right", shirt: "#7ec8ea", hair: "#2a1c14", bun: true,
-        route: [[7, 9], [15, 9], [15, 11], [7, 11]],
+        route: [[7, 9], [15, 9], [15, 11], [7, 11]], wi: 0,
         goods: [],
         opener: L("哇，这本汉语教程第一册我也有！你看到第几课了？", "Wā, zhè běn Hànyǔ jiàochéng dì yī cè wǒ yě yǒu! Nǐ kàndào dì jǐ kè le?", "Oa, quyển giáo trình Hán ngữ 1 này mình cũng có! Bạn học tới bài mấy rồi?"),
         choices: [
@@ -934,7 +934,7 @@
       {
         id: "bxue", name: "小杰", stall: "买书的", voice: "急性子，赶时间", walker: true,
         x: 16 * T, y: 8 * T + 24, dir: "left", shirt: "#e07a3d", hair: "#2a1c14",
-        route: [[16, 8], [6, 8], [6, 10], [16, 10]],
+        route: [[16, 8], [6, 8], [6, 10], [16, 10]], wi: 0,
         goods: [],
         opener: L("你好！汉语教程第一册还有吗？我要赶时间。", "Nǐ hǎo! Hànyǔ jiàochéng dì yī cè hái yǒu ma? Wǒ yào gǎn shíjiān.", "Chào! Giáo trình Hán ngữ quyển 1 còn không? Tôi đang vội."),
         choices: [
