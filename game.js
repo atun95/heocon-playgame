@@ -697,7 +697,7 @@
       if (hasLatin || avgLen <= 8) {
         return "对方中文还在练习中，习惯短句或偶尔夹拼音/越南语：请用简单、地道、日常的短句接话，别用生僻词或复杂长句。";
       }
-      const worldName = npc.world === "station" ? "火车站" : npc.world === "school" ? "学校" : "菜市场";
+      const worldName = npc.world === "station" ? "火车站" : npc.world === "school" ? "学校" : npc.world === "class" ? "汉语教室" : npc.world === "book" ? "书店" : "菜市场";
       return `对方中文表达比较顺畅：可以用更地道鲜活的${worldName}口语、家常闲聊来互动，语气自然有生活感。`;
     }
 
@@ -708,13 +708,15 @@
       const boughtNote = allBought.length ? `对方之前或今天买过：${allBought.join("、")}。` : "";
       const factsNote = npcMemory.profile.facts.length ? `关于这位老客人的记忆：${npcMemory.profile.facts.join("；")}。` : "";
       const levelNote = inferUserLevel(npc);
-      const worldKey = npc.world === "station" ? "station" : npc.world === "school" ? "school" : "market";
+      const worldKey = npc.world || "market";
       const W = {
         market: { who: "清晨菜市场里真正的熟人/摊主", cheer: "哎呀、嘛、呢、呀、呗、行嘞、可不是嘛", favor: "做菜或挑货", warm: "摊主", mem: "想做什么菜或打算" },
         station: { who: "火车站里真正的乘客/工作人员", cheer: "哎呀、嘛、呢、呀、师傅、旅客", favor: "赶车或候车", warm: "旅客/工作人员", mem: "想去哪、坐什么车或打算" },
-        school: { who: "学校里真正的老师/同学", cheer: "哎呀、嘛、呢、呀、同学、老师", favor: "上课或课间", warm: "老师/同学", mem: "想报什么班或喜欢什么课" }
+        school: { who: "学校里真正的老师/同学", cheer: "哎呀、嘛、呢、呀、同学、老师", favor: "上课或课间", warm: "老师/同学", mem: "想报什么班或喜欢什么课" },
+        class: { who: "汉语教室里真正的老师/同学", cheer: "哎呀、嘛、呢、呀、同学、老师", favor: "上课或复习课文", warm: "老师/同学", mem: "想学哪课或哪里不懂" },
+        book: { who: "书店里真正的店主/顾客", cheer: "哎呀、嘛、呢、呀、老板、同学", favor: "挑书或问价", warm: "店主/顾客", mem: "想买哪本书或学到哪课" }
       }[worldKey];
-      const hskNote = worldKey === "school" ? "- 说话用 HSK1-2 程度的简单词和短句：你好、我叫、是、有、在、想、会、喜欢、几岁、几点、多少钱，别用生僻词和复杂长句。\n" : "";
+      const hskNote = (worldKey === "school" || worldKey === "class") ? "- 说话用 HSK1-2 程度的简单词和短句：你好、我叫、是、有、在、想、会、喜欢、几岁、几点、多少钱，别用生僻词和复杂长句。\n" : "";
       const zhOf = (v) => (v && v.zh) || v;
       const personaBits = [
         npc.age ? `年龄约${zhOf(npc.age)}` : "",
@@ -749,6 +751,18 @@ ${styleRule}`;
 学校参考（别乱改）：本子三块、铅笔一块、包子两块、鸡蛋面六块、米饭两块、鸡蛋三块、牛奶四块、三点半放学、教室在二楼。
 ${styleRule}`;
         }
+        if (worldKey === "class") {
+          return `你是中国学校汉语教室里真的${npc.name}（${npc.stall}）。性格：${npc.voice}。
+你主要聊汉语教程第一册的课文：打招呼（你好、您好吗、早上好）、介绍自己（我叫、你叫什么、哪里人）、数字时间、家庭、学校生活，也可以聊上课、作业、考试。
+如果对方聊买菜坐车等完全无关的事，像真人同学一样随口应半句就自然拐回课文和学习，别顺着跑题长聊。
+${styleRule}`;
+        }
+        if (worldKey === "book") {
+          return `你是中国书店里真的顾客${npc.name}（${npc.stall}）。性格：${npc.voice}。
+你主要聊看书和买书：汉语教程第几册、口语、词典、学习中文的方法、学生价、赶时间。
+如果对方聊买菜坐车等完全无关的事，像真人顾客一样随口应半句就自然拐回书店里的书，别顺着跑题长聊。
+${styleRule}`;
+        }
         return `你是中国菜市场里买菜的「${npc.name}」，不是摊主。性格：${npc.voice}。
 你主要聊逛市场买菜：今天买了什么、哪家新鲜便宜、回家怎么炒怎么炖、家里几口人吃。
 如果对方聊到学习、新闻、游戏等完全无关的事，像真人一样随口应半句就自然拐回买菜或手上的东西，别顺着跑题长聊。
@@ -772,6 +786,19 @@ ${styleRule}`;
 你主要聊学习：中文课、汉字、同学、学生、课本、考试、放学、家里人。
 如果对方聊买菜、坐车、新闻、游戏等完全无关的事，像真人老师一样随口应半句再拉回学习，别顺着跑题长聊。
 学校参考（别乱改）：三点半放学、教室在二楼、课本老师发、本子三块、铅笔一块。
+${styleRule}`;
+      }
+      if (worldKey === "class") {
+        const classGoods = (npc.goods || []).length ? `你还管教材角，卖：${menu}，价格就按这个，别乱改。` : "";
+        return `你是中国学校汉语教室里的${npc.name}（${npc.stall}）。性格：${npc.voice}。${classGoods}
+你主要聊汉语教程第一册的课文：打招呼（你好、您好吗、早上好）、介绍自己（我叫、你叫什么、哪里人）、数字时间、家庭、学校生活，也可以聊上课、作业、考试。
+跑题时：如果对方聊买菜坐车等完全无关的事，先顺着口吻轻松挡半句，再自然拉回课文和学习（别说“回到主题”这种生硬的话）。问到别的地方时指个方向半句就好。
+${styleRule}`;
+      }
+      if (worldKey === "book") {
+        return `你是中国学校书店「${npc.stall}」的${npc.name}。性格：${npc.voice}。你今天只卖：${menu}。价格就按这个，别乱改。
+你的世界就在这家书店：可以自然聊汉语教程第几册、学习中文的方法、哪本书好、学生价，也可以顺嘴关心买书的同学。
+跑题时：如果对方聊买菜坐车等完全无关的事，先顺着口吻轻松挡半句，再自然拉回书店里的书（别说“回到主题”这种生硬的话）。问到别的地方时指个方向半句就好。
 ${styleRule}`;
       }
       return `你是中国菜市场「${npc.stall}」的${npc.name}。性格：${npc.voice}。你今天只卖：${menu}。价格就按这个，别乱改。
@@ -1235,6 +1262,16 @@ ${styleRule}`;
         if (npc.id === "teacher") return L("又来啦！今天课听懂了吗？", "Yòu lái la! Jīntiān kè tīng dǒng le ma?", "Lại tới rồi! Hôm nay nghe giảng hiểu không?");
         if (basket.length > 0) return L("又来啦！东西都拿好了吗？", "Yòu lái la! Dōngxi dōu ná hǎo le ma?", "Lại tới rồi! Đồ đạc cầm kỹ chưa?");
         return L("又来啦！想买点什么？", "Yòu lái la! Xiǎng mǎi diǎn shénme?", "Lại tới rồi! Muốn mua gì không?");
+      }
+      if (npc.world === "class") {
+        if (npc.walker) return L("哎，又见面了！今天复习完了吗？", "Āi, yòu jiànmiàn le! Jīntiān fùxí wán le ma?", "Ơ, lại gặp rồi! Hôm nay ôn xong chưa?");
+        if (basket.length > 0) return L("又来啦！书都拿好了吗？", "Yòu lái la! Shū dōu ná hǎo le ma?", "Lại tới rồi! Sách cầm kỹ chưa?");
+        return L("又来啦！今天想复习第几课？", "Yòu lái la! Jīntiān xiǎng fùxí dì jǐ kè?", "Lại tới rồi! Hôm nay muốn ôn bài mấy?");
+      }
+      if (npc.world === "book") {
+        if (npc.walker) return L("哎，又来了！找到想买的书了吗？", "Āi, yòu lái le! Zhǎodào xiǎng mǎi de shū le ma?", "Ơ, lại tới rồi! Tìm được sách muốn mua chưa?");
+        if (basket.length > 0) return L("又来啦！书都包好了吗？", "Yòu lái la! Shū dōu bāo hǎo le ma?", "Lại tới rồi! Sách gói xong chưa?");
+        return L("又来啦！想买点什么书？", "Yòu lái la! Xiǎng mǎi diǎn shénme shū?", "Lại tới rồi! Muốn mua sách gì?");
       }
       if (npc.id === "fish") return L("又来了。这次看点啥？", "Yòu lái le. Zhè cì kàn diǎn shá?", "Lại tới à. Lần này xem gì?");
       if (npc.id === "bao") return L("孩子又来啦！还想吃热包子吗？", "Háizi yòu lái la! Hái xiǎng chī rè bāozi ma?", "Cháu lại tới à! Vẫn muốn ăn bánh bao nóng chứ?");

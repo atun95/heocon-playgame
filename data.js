@@ -47,6 +47,26 @@
       "TGGG##PPPP##PPPPPPPPPT",
       "TGGG##PPPP##PPPPPPPPPT",
       "TPPPPPPPPPPPPPPPPPPPPT",
+      "TEPPPPPPPPPPPPPPPPPPET",
+      "TPPPPPPPPPPPPPPPPPPPPT",
+      "TPPPNPPPPPPPPPPPPNPPPT",
+      "TPPPPPPPPPPPPPPPPPPPPT",
+      "TPPPPPPPPPPPPPPPPPPPPT",
+      "TGGGGGGGGGGGGGGGGGGGGT",
+      "TGGGGGGGGGEGGGGGGGGGGT",
+      "TTTTTTTTTTTTTTTTTTTTTT"
+    ];
+    SCHOOL_RAW.forEach((row, i) => { if (row.length !== COLS) throw new Error("school map " + i); });
+    const SCHOOL_MAP = SCHOOL_RAW.map((row) => row.split(""));
+
+    const CLASS_RAW = [
+      "TTTTTTTTTTTTTTTTTTTTTT",
+      "TGGGHHHHHHHHHHHHHHGGGT",
+      "TGGGHHHHHHHHHHHHHHGGGT",
+      "TGGGHHHHHHHHHHHHHHGGGT",
+      "TGGG##PPPPPPPPPPPPGGGT",
+      "TGGG##PPPPPPPPPPPPGGGT",
+      "TPPPPPPPPPPPPPPPPPPPPT",
       "TPPPPPPPPPPPPPPPPPPPET",
       "TPPPPPPPPPPPPPPPPPPPPT",
       "TPPPNPPPPPPPPPPPPNPPPT",
@@ -56,8 +76,28 @@
       "TGGGGGGGGGGGGGGGGGGGGT",
       "TTTTTTTTTTTTTTTTTTTTTT"
     ];
-    SCHOOL_RAW.forEach((row, i) => { if (row.length !== COLS) throw new Error("school map " + i); });
-    const SCHOOL_MAP = SCHOOL_RAW.map((row) => row.split(""));
+    CLASS_RAW.forEach((row, i) => { if (row.length !== COLS) throw new Error("class map " + i); });
+    const CLASS_MAP = CLASS_RAW.map((row) => row.split(""));
+
+    const BOOK_RAW = [
+      "TTTTTTTTTTTTTTTTTTTTTT",
+      "TGGGHHHHHHHHHHHHHHGGGT",
+      "TGGGHHHHHHHHHHHHHHGGGT",
+      "TGGGHHHHHHHHHHHHHHGGGT",
+      "TGGG##PPPP##PPPP##PPPT",
+      "TGGG##PPPP##PPPP##PPPT",
+      "TPPPPPPPPPPPPPPPPPPPPT",
+      "TPPPPPPPPPPPPPPPPPPPET",
+      "TPPPPPPPPPPPPPPPPPPPPT",
+      "TPPPNPPPPPPPPPPPPNPPPT",
+      "TPPPPPPPPPPPPPPPPPPPPT",
+      "TPPPPPPPPPPPPPPPPPPPPT",
+      "TGGGGGGGGGGGGGGGGGGGGT",
+      "TGGGGGGGGGGGGGGGGGGGGT",
+      "TTTTTTTTTTTTTTTTTTTTTT"
+    ];
+    BOOK_RAW.forEach((row, i) => { if (row.length !== COLS) throw new Error("book map " + i); });
+    const BOOK_MAP = BOOK_RAW.map((row) => row.split(""));
 
     function L(zh, py, vi) { return { zh, py, vi }; }
 
@@ -738,9 +778,189 @@
         topic: ["学校", "门", "点", "几", "早上", "晚上", "路", "同学", "车"]
       }
     ];
+    const classNpcs = [
+      {
+        id: "hwang", name: "王老师", stall: "教汉语的", voice: "耐心，喜欢提问",
+        x: 11 * T, y: 6 * T + 36, dir: "up", shirt: "#4aa3d8", hair: "#3a2a22",
+        goods: [],
+        opener: L("同学们好！今天复习第一册第二课：你叫什么？", "Tóngxuémen hǎo! Jīntiān fùxí dì'èr kè: nǐ jiào shénme?", "Chào các em! Hôm nay ôn bài 2 quyển 1: bạn tên gì?"),
+        choices: [
+          { say: L("老师好！我叫明明。", "Lǎoshī hǎo! Wǒ jiào Míngming.", "Chào thầy! Em tên Minh Minh."), reply: L("明明，你好！你是哪国人？", "Míngming, nǐ hǎo! Nǐ shì nǎ guó rén?", "Minh Minh, chào em! Em người nước nào?") },
+          { say: L("第一课学什么？", "Dì yī kè xué shénme?", "Bài 1 học gì ạ?"), reply: L("第一课学打招呼：你好、您好吗、早上好。", "Dì yī kè xué dǎ zhāohu: nǐ hǎo, nín hǎo ma, zǎoshang hǎo.", "Bài 1 học chào hỏi: nǐ hǎo, nín hǎo ma, chào buổi sáng.") },
+          { say: L("这个字我不认识。", "Zhège zì wǒ bù rènshi.", "Em không biết chữ này."), reply: L("没关系，跟我读：好，hǎo。", "Méi guānxi, gēn wǒ dú: hǎo, hǎo.", "Không sao, đọc theo thầy: hǎo (tốt).") }
+        ],
+        greet: L("同学又来了！今天复习得怎么样？", "Tóngxué yòu lái le! Jīntiān fùxí de zěnmeyàng?", "Bạn lại tới! Hôm nay ôn tập thế nào?"),
+        bye: L("好，回去多练习，明天见！", "Hǎo, huíqù duō liànxí, míngtiān jiàn!", "Được, về nhà luyện thêm, mai gặp!"),
+        price: L("学习不要钱，书在书店买。", "Xuéxí bú yào qián, shū zài shūdiàn mǎi.", "Học không mất tiền, sách mua ở nhà sách."),
+        fresh: L("你的发音比上周好多了，真棒！", "Nǐ de fāyīn bǐ shàngzhōu hǎo duōle, zhēn bàng!", "Phát âm của em tốt hơn tuần trước nhiều, giỏi lắm!"),
+        haggle: L("学习没有价钱，天天练就行。", "Xuéxí méiyǒu jiàqián, tiāntiān liàn jiù xíng.", "Học không có giá, ngày nào cũng luyện là được."),
+        menu: L("今天的课是第一册第二课：介绍自己。", "Jīntiān de kè shì dì yī cè dì èr kè: jièshào zìjǐ.", "Tiết hôm nay là quyển 1 bài 2: giới thiệu bản thân."),
+        when: L("汉语课上午第二节，三点放学。", "Hànyǔ kè shàngwǔ dì èr jié, sān diǎn fàngxué.", "Tiết tiếng Hán tiết hai buổi sáng, ba giờ tan học."),
+        dunno: [
+          L("这个我不太清楚，问教务处吧。", "Zhège wǒ bú tài qīngchu, wèn jiàowùchù ba.", "Cái này tôi không rõ lắm, hỏi phòng giáo vụ đi."),
+          L("课本上有，你自己找找看。", "Kèběn shang yǒu, nǐ zìjǐ zhǎo zhǎo kàn.", "Trong sách giáo khoa có, em tự tìm xem.")
+        ],
+        topic: ["课", "汉语", "教程", "第一册", "汉字", "学生", "老师", "书", "点"]
+      },
+      {
+        id: "cfang", name: "小芳", stall: "上课的", voice: "活泼，爱问问题", walker: true,
+        x: 8 * T, y: 8 * T + 24, dir: "right", shirt: "#f2a2c0", hair: "#3a2a22", bun: true,
+        route: [[8, 8], [15, 8], [15, 10], [8, 10]],
+        goods: [],
+        opener: L("同学！你复习第一册了吗？我有几个字不认识。", "Tóngxué! Nǐ fùxí dì yī cè le ma? Wǒ yǒu jǐ ge zì bù rènshi.", "Bạn ơi! Bạn ôn quyển 1 chưa? Mình có mấy chữ không biết."),
+        choices: [
+          { say: L("第一课是什么？", "Dì yī kè shì shénme?", "Bài 1 là gì?"), reply: L("第一课是打招呼：你好、谢谢、再见。", "Dì yī kè shì dǎ zhāohu: nǐ hǎo, xièxie, zàijiàn.", "Bài 1 là chào hỏi: nǐ hǎo, cảm ơn, tạm biệt.") },
+          { say: L("我也不懂，咱们一起看。", "Wǒ yě bù dǒng, zánmen yìqǐ kàn.", "Mình cũng không hiểu, cùng xem nào."), reply: L("好！翻到第十二页，一起读。", "Hǎo! Fān dào dì shí'èr yè, yìqǐ dú.", "Được! Lật trang 12, cùng đọc nào.") },
+          { say: L("考试难吗？", "Kǎoshì nán ma?", "Thi có khó không?"), reply: L("不难，把课文读熟就行。", "Bù nán, bǎ kèwén dú shú jiù xíng.", "Không khó, đọc thuộc bài là được.") }
+        ],
+        greet: L("哎，同学！一起复习课文吗？", "Āi, tóngxué! Yìqǐ fùxí kèwén ma?", "Này, bạn! Cùng ôn bài không?"),
+        bye: L("好，明天见！别忘了带书。", "Hǎo, míngtiān jiàn! Bié wàngle dài shū.", "Được, mai gặp! Đừng quên mang sách."),
+        price: L("我不卖东西，我是学生。", "Wǒ bú mài dōngxi, wǒ shì xuéshēng.", "Mình không bán gì, mình là học sinh."),
+        fresh: L("今天的汉字我都认识啦！", "Jīntiān de Hànzì wǒ dōu rènshi la!", "Chữ Hán hôm nay mình đều biết hết rồi!"),
+        haggle: L("我没有钱买东西，哈哈。", "Wǒ méiyǒu qián mǎi dōngxi, hāhā.", "Mình không có tiền mua đồ, ha ha."),
+        menu: L("我在复习第二课，你要一起吗？", "Wǒ zài fùxí dì èr kè, nǐ yào yìqǐ ma?", "Mình đang ôn bài 2, bạn có cùng không?"),
+        when: L("放学是三点，别迟到。", "Fàngxué shì sān diǎn, bié chídào.", "Tan học ba giờ, đừng trễ."),
+        dunno: [
+          L("这个我也不懂，问老师吧。", "Zhège wǒ yě bù dǒng, wèn lǎoshī ba.", "Cái này mình cũng không hiểu, hỏi thầy đi."),
+          L("我不太会，你教我？", "Wǒ bú tài huì, nǐ jiāo wǒ?", "Mình không rành lắm, bạn dạy mình?")
+        ],
+        topic: ["课", "第一册", "汉字", "复习", "考试", "学生", "书", "点"]
+      },
+      {
+        id: "cgang", name: "小刚", stall: "上课的", voice: "话少，认真", walker: true,
+        x: 15 * T, y: 10 * T + 24, dir: "left", shirt: "#7b4bb5", hair: "#2a1c14",
+        route: [[15, 10], [7, 10], [7, 8], [15, 8]],
+        goods: [],
+        opener: L("……你也在复习第一册？", "...Nǐ yě zài fùxí dì yī cè?", "...Bạn cũng đang ôn quyển 1 à?"),
+        choices: [
+          { say: L("第二课是什么？", "Dì èr kè shì shénme?", "Bài 2 là gì?"), reply: L("第二课是介绍自己：我叫、你叫什么。", "Dì èr kè shì jièshào zìjǐ: wǒ jiào, nǐ jiào shénme.", "Bài 2 là giới thiệu bản thân: tôi tên, bạn tên gì.") },
+          { say: L("我们一起读吧。", "Wǒmen yìqǐ dú ba.", "Mình cùng đọc nhé."), reply: L("好。你读，我听。", "Hǎo. Nǐ dú, wǒ tīng.", "Được. Bạn đọc, mình nghe.") },
+          { say: L("明天考试吗？", "Míngtiān kǎoshì ma?", "Mai có thi không?"), reply: L("下周五考试，别忘了。", "Xià zhōusì kǎoshì, bié wàngle.", "Thi thứ sáu tuần sau, đừng quên.") }
+        ],
+        greet: L("……你好。", "...Nǐ hǎo.", "...Chào bạn."),
+        bye: L("……明见。", "...Míng jiàn.", "...Mai gặp."),
+        price: L("我不卖东西。", "Wǒ bú mài dōngxi.", "Tôi không bán gì."),
+        fresh: L("……嗯，今天的字我认识。", "...Mm, jīntiān de zì wǒ rènshi.", "...Ừm, chữ hôm nay tôi biết."),
+        haggle: L("……我没有钱。", "...Wǒ méiyǒu qián.", "...Tôi không có tiền."),
+        menu: L("……我在看第三课。", "...Wǒ zài kàn dì sān kè.", "...Tôi đang xem bài 3."),
+        when: L("……三点放学。", "...Sān diǎn fàngxué.", "...Ba giờ tan học."),
+        dunno: [
+          L("……我也不知道。", "...Wǒ yě bù zhīdào.", "...Tôi cũng không biết."),
+          L("……问小芳吧。", "...Wèn Xiǎofāng ba.", "...Hỏi Tiểu Phương đi.")
+        ],
+        topic: ["课", "第一册", "汉字", "考试", "学生", "书"]
+      },
+      {
+        id: "cbook", name: "小丽", stall: "教材角", voice: "热心，管教材",
+        x: 4 * T, y: 6 * T + 36, dir: "up", shirt: "#fff", apron: "#3b82f6", hair: "#6b5648", bun: true,
+        goods: [
+          { zh: "汉语教程第一册", keys: ["汉语教程", "第一册", "hanyu", "jiàochéng", "jiaocheng", "教程"], price: "四十五块", sold: L("好，四十五块。学生价。", "Hǎo, sìshíwǔ kuài. Xuéshēng jià.", "Được, bốn mươi lăm đồng. Giá sinh viên.") },
+          { zh: "汉语教程第二册", keys: ["第二册", "第二册"], price: "四十五块", sold: L("好，四十五块。练完第一册再买这个。", "Hǎo, sìshíwǔ kuài. Liànwán dì yī cè zài mǎi zhège.", "Được, bốn mươi lăm đồng. Luyện xong quyển 1 rồi mua quyển này.") },
+          { zh: "汉语口语", keys: ["口语", "kǒuyǔ", "kouyu"], price: "三十二块", sold: L("好，三十二块。练发音用的。", "Hǎo, sānshí'èr kuài. Liàn fāyīn yòng de.", "Được, ba mươi hai đồng. Dùng để luyện phát âm.") }
+        ],
+        opener: L("同学，要买汉语教程吗？第一册、第二册都有。", "Tóngxué, yào mǎi Hànyǔ jiàochéng ma? Dì yī cè, dì èr cè dōu yǒu.", "Bạn ơi, mua giáo trình Hán ngữ không? Có quyển 1, quyển 2."),
+        choices: [
+          { say: L("汉语教程第一册多少钱？", "Hànyǔ jiàochéng dì yī cè duōshao qián?", "Giáo trình Hán ngữ quyển 1 bao nhiêu?"), reply: L("四十五块，学生价。", "Sìshíwǔ kuài, xuéshēng jià.", "Bốn mươi lăm đồng, giá sinh viên.") },
+          { say: L("我买一本汉语教程第一册。", "Wǒ mǎi yì běn Hànyǔ jiàochéng dì yī cè.", "Tôi mua một quyển giáo trình Hán ngữ quyển 1."), reply: L("好，四十五块。第一册是入门，先学这个。", "Hǎo, sìshíwǔ kuài. Dì yī cè shì rùmén, xiān xué zhège.", "Được, bốn mươi lăm đồng. Quyển 1 là nhập môn, học quyển này trước."), item: "汉语教程第一册" },
+          { say: L("第一册和第二册有什么不同？", "Dì yī cè hé dì èr cè yǒu shénme bùtóng?", "Quyển 1 và quyển 2 khác nhau thế nào?"), reply: L("第一册是入门，第二册难一点。先学完第一册。", "Dì yī cè shì rùmén, dì èr cè nán yìdiǎn. Xiān xuéwán dì yī cè.", "Quyển 1 là nhập môn, quyển 2 khó hơn. Học xong quyển 1 trước.") }
+        ],
+        greet: L("同学！又来买书啦？", "Tóngxué! Yòu lái mǎi shū la?", "Bạn ơi! Lại mua sách à?"),
+        bye: L("好，拿好书，慢走！", "Hǎo, ná hǎo shū, màn zǒu!", "Được, cầm kỹ sách, đi thong thả!"),
+        price: L("汉语教程四十五，口语三十二，都是学生价。", "Hànyǔ jiàochéng sìshíwǔ, kǒuyǔ sānshí'èr, dōu shì xuéshēng jià.", "Giáo trình bốn mươi lăm, khẩu ngữ ba mươi hai, đều giá sinh viên."),
+        fresh: L("书都是新的，没用过。", "Shū dōu shì xīn de, méi yòngguo.", "Sách đều mới, chưa ai dùng."),
+        haggle: L("学生价已经便宜啦，不能再少。", "Xuéshēng jià yǐjīng piányi la, bù néng zài shǎo.", "Giá sinh viên đã rẻ rồi, không bớt thêm được."),
+        menu: L("汉语教程第一册、第二册、汉语口语，你要哪个？", "Hànyǔ jiàochéng dì yī cè, dì èr cè, Hànyǔ kǒuyǔ, nǐ yào nǎge?", "Giáo trình quyển 1, quyển 2, khẩu ngữ, lấy quyển nào?"),
+        dunno: [
+          L("这个我不清楚，我就管教材。", "Zhège wǒ bù qīngchu, wǒ jiù guǎn jiàocái.", "Cái này tôi không rõ, tôi chỉ lo giáo trình."),
+          L("你问王老师吧，我这儿只有书。", "Nǐ wèn Wáng lǎoshī ba, wǒ zhèr zhǐ yǒu shū.", "Bạn hỏi thầy Vương đi, chỗ tôi chỉ có sách.")
+        ],
+        topic: ["汉语教程", "第一册", "第二册", "口语", "书", "块", "买", "要", "学生"]
+      }
+    ];
+    const bookNpcs = [
+      {
+        id: "cboss", name: "陈老板", stall: "书店", voice: "和气，会推荐书",
+        x: 10 * T, y: 6 * T + 36, dir: "up", shirt: "#fff", apron: "#e07a3d", hair: "#3a2a22",
+        goods: [
+          { zh: "汉语教程第一册", keys: ["汉语教程", "第一册", "hanyu", "jiàochéng", "jiaocheng", "教程"], price: "四十五块", sold: L("好，四十五块。入门就学这个。", "Hǎo, sìshíwǔ kuài. Rùmén jiù xué zhège.", "Được, bốn mươi lăm đồng. Nhập môn học quyển này.") },
+          { zh: "汉语教程第二册", keys: ["第二册"], price: "四十五块", sold: L("好，四十五块。学完第一册再买。", "Hǎo, sìshíwǔ kuài. Xuéwán dì yī cè zài mǎi.", "Được, bốn mươi lăm đồng. Học xong quyển 1 rồi mua.") },
+          { zh: "汉语口语", keys: ["口语", "kǒuyǔ", "kouyu"], price: "三十二块", sold: L("好，三十二块。练发音、练说话。", "Hǎo, sānshí'èr kuài. Liàn fāyīn, liàn shuōhuà.", "Được, ba mươi hai đồng. Luyện phát âm, luyện nói.") },
+          { zh: "汉语词典", keys: ["词典", "cídiǎn", "cidian"], price: "二十八块", sold: L("好，二十八块。查词用的。", "Hǎo, èrshíbā kuài. Chá cí yòng de.", "Được, hai mươi tám đồng. Dùng tra từ.") },
+          { zh: "笔记本", keys: ["笔记本", "本子", "běnzi", "bijiben"], price: "三块一个", sold: L("好，三块。记汉字用的。", "Hǎo, sān kuài. Jì Hànzì yòng de.", "Được, ba đồng. Dùng ghi chữ Hán.") }
+        ],
+        opener: L("同学，买书吗？汉语教程、口语、词典都有。", "Tóngxué, mǎi shū ma? Hànyǔ jiàochéng, kǒuyǔ, cídiǎn dōu yǒu.", "Bạn ơi, mua sách không? Có giáo trình, khẩu ngữ, từ điển."),
+        choices: [
+          { say: L("汉语教程第一册多少钱？", "Hànyǔ jiàochéng dì yī cè duōshao qián?", "Giáo trình Hán ngữ quyển 1 bao nhiêu?"), reply: L("四十五块，学生价。", "Sìshíwǔ kuài, xuéshēng jià.", "Bốn mươi lăm đồng, giá sinh viên.") },
+          { say: L("我买一本汉语教程第一册。", "Wǒ mǎi yì běn Hànyǔ jiàochéng dì yī cè.", "Tôi mua một quyển giáo trình Hán ngữ quyển 1."), reply: L("好，四十五块。入门就学这个，先学打招呼和介绍。", "Hǎo, sìshíwǔ kuài. Rùmén jiù xué zhège, xiān xué dǎ zhāohu hé jièshào.", "Được, bốn mươi lăm đồng. Nhập môn học quyển này, học chào hỏi và giới thiệu trước."), item: "汉语教程第一册" },
+          { say: L("哪本书适合初学者？", "Nǎ běn shū shìhé chūxuézhě?", "Quyển nào hợp người mới học?"), reply: L("汉语教程第一册，最基础，学校都用它。", "Hànyǔ jiàochéng dì yī cè, zuì jīběn, xuéxiào dōu yòng tā.", "Giáo trình Hán ngữ quyển 1, cơ bản nhất, trường nào cũng dùng.") }
+        ],
+        greet: L("同学来了！想买点什么书？", "Tóngxué lái le! Xiǎng mǎi diǎn shénme shū?", "Bạn tới rồi! Muốn mua sách gì?"),
+        bye: L("好，拿好书，慢走！", "Hǎo, ná hǎo shū, màn zǒu!", "Được, cầm kỹ sách, đi thong thả!"),
+        price: L("汉语教程四十五，口语三十二，词典二十八，本子三块。", "Hànyǔ jiàochéng sìshíwǔ, kǒuyǔ sānshí'èr, cídiǎn èrshíbā, běnzi sān kuài.", "Giáo trình bốn mươi lăm, khẩu ngữ ba mươi hai, từ điển hai mươi tám, vở ba đồng."),
+        fresh: L("书都是新的，没拆封。", "Shū dōu shì xīn de, méi chāifēng.", "Sách đều mới, chưa bóc seal."),
+        haggle: L("学生价已经便宜啦，不能再少。", "Xuéshēng jià yǐjīng piányi la, bù néng zài shǎo.", "Giá sinh viên đã rẻ rồi, không bớt thêm được."),
+        menu: L("汉语教程第一册、第二册、汉语口语、汉语词典、笔记本，你要哪个？", "Hànyǔ jiàochéng dì yī cè, dì èr cè, Hànyǔ kǒuyǔ, Hànyǔ cídiǎn, bǐjìběn, nǐ yào nǎge?", "Giáo trình quyển 1, quyển 2, khẩu ngữ, từ điển, vở, lấy món nào?"),
+        when: L("书店早上八点开门，晚上九点关门。", "Shūdiàn zǎoshang bā diǎn kāimén, wǎnshang jiǔ diǎn guānmén.", "Nhà sách mở tám giờ sáng, đóng chín giờ tối."),
+        dunno: [
+          L("这个我不清楚，我就卖书。", "Zhège wǒ bù qīngchu, wǒ jiù mài shū.", "Cái này tôi không rõ, tôi chỉ bán sách."),
+          L("别的书你自己看看，我这儿就这些。", "Biéde shū nǐ zìjǐ kànkan, wǒ zhèr jiù zhèxiē.", "Sách khác bạn tự xem, chỗ tôi chỉ có mấy quyển này.")
+        ],
+        topic: ["汉语教程", "第一册", "第二册", "口语", "词典", "本子", "书", "块", "买", "要", "学生"]
+      },
+      {
+        id: "bxiaoyu", name: "小雨", stall: "看书的", voice: "爱看书，好奇", walker: true,
+        x: 7 * T, y: 9 * T + 24, dir: "right", shirt: "#7ec8ea", hair: "#2a1c14", bun: true,
+        route: [[7, 9], [15, 9], [15, 11], [7, 11]],
+        goods: [],
+        opener: L("哇，这本汉语教程第一册我也有！你看到第几课了？", "Wā, zhè běn Hànyǔ jiàochéng dì yī cè wǒ yě yǒu! Nǐ kàndào dì jǐ kè le?", "Oa, quyển giáo trình Hán ngữ 1 này mình cũng có! Bạn học tới bài mấy rồi?"),
+        choices: [
+          { say: L("我学到第三课了。", "Wǒ xué dào dì sān kè le.", "Tôi học tới bài 3 rồi."), reply: L("第三课是数字：一、二、三、十。", "Dì sān kè shì shùzì: yī, èr, sān, shí.", "Bài 3 là số đếm: một, hai, ba, mười.") },
+          { say: L("口语书有用吗？", "Kǒuyǔ shū yǒuyòng ma?", "Sách khẩu ngữ có ích không?"), reply: L("有用，练发音的，比教程难一点。", "Yǒuyòng, liàn fāyīn de, bǐ jiàochéng nán yìdiǎn.", "Có ích, luyện phát âm, khó hơn giáo trình chút.") },
+          { say: L("词典多少钱？", "Cídiǎn duōshao qián?", "Từ điển bao nhiêu tiền?"), reply: L("二十八块，查词用的。", "Èrshíbā kuài, chá cí yòng de.", "Hai mươi tám đồng, dùng tra từ.") }
+        ],
+        greet: L("同学！又来书店啦？", "Tóngxué! Yòu lái shūdiàn la?", "Bạn ơi! Lại tới nhà sách à?"),
+        bye: L("好，慢慢看，不着急。", "Hǎo, mànmàn kàn, bù zháojí.", "Được, cứ từ từ xem, không vội."),
+        price: L("我不卖书，我是来看书的。", "Wǒ bú mài shū, wǒ shì lái kàn shū de.", "Mình không bán sách, mình đến xem sách."),
+        fresh: L("这本教程的汉字我都认识啦！", "Zhè běn jiàochéng de Hànzì wǒ dōu rènshi la!", "Chữ Hán trong giáo trình này mình đều biết hết rồi!"),
+        haggle: L("我没有钱，我只看书。", "Wǒ méiyǒu qián, wǒ zhǐ kàn shū.", "Mình không có tiền, mình chỉ xem sách."),
+        menu: L("我在看第二册，你要一起看吗？", "Wǒ zài kàn dì èr cè, nǐ yào yìqǐ kàn ma?", "Mình đang xem quyển 2, bạn cùng xem không?"),
+        when: L("书店九点关门，还早。", "Shūdiàn jiǔ diǎn guānmén, hái zǎo.", "Nhà sách đóng chín giờ, còn sớm."),
+        dunno: [
+          L("这个我不知道，问老板吧。", "Zhège wǒ bù zhīdào, wèn lǎobǎn ba.", "Cái này mình không biết, hỏi ông chủ đi."),
+          L("我只是来看书的，不太清楚。", "Wǒ zhǐ shì lái kàn shū de, bú tài qīngchu.", "Mình chỉ đến xem sách, không rõ lắm.")
+        ],
+        topic: ["汉语教程", "第一册", "第二册", "口语", "词典", "书", "课", "汉字"]
+      },
+      {
+        id: "bxue", name: "小杰", stall: "买书的", voice: "急性子，赶时间", walker: true,
+        x: 16 * T, y: 8 * T + 24, dir: "left", shirt: "#e07a3d", hair: "#2a1c14",
+        route: [[16, 8], [6, 8], [6, 10], [16, 10]],
+        goods: [],
+        opener: L("你好！汉语教程第一册还有吗？我要赶时间。", "Nǐ hǎo! Hànyǔ jiàochéng dì yī cè hái yǒu ma? Wǒ yào gǎn shíjiān.", "Chào! Giáo trình Hán ngữ quyển 1 còn không? Tôi đang vội."),
+        choices: [
+          { say: L("有，四十五块。", "Yǒu, sìshíwǔ kuài.", "Có, bốn mươi lăm đồng."), reply: L("好，我要一本。", "Hǎo, wǒ yào yì běn.", "Được, tôi lấy một quyển.") },
+          { say: L("第二册也有吗？", "Dì èr cè yě yǒu ma?", "Quyển 2 cũng có không?"), reply: L("有，四十五块。先买第一册吧。", "Yǒu, sìshíwǔ kuài. Xiān mǎi dì yī cè ba.", "Có, bốn mươi lăm đồng. Mua quyển 1 trước đi.") },
+          { say: L("我赶时间，快一点。", "Wǒ gǎn shíjiān, kuài yìdiǎn.", "Tôi vội, nhanh lên."), reply: L("好好好，马上。", "Hǎo hǎo hǎo, mǎshàng.", "Được được, ngay đây.") }
+        ],
+        greet: L("你好！有汉语教程吗？", "Nǐ hǎo! Yǒu Hànyǔ jiàochéng ma?", "Chào! Có giáo trình Hán ngữ không?"),
+        bye: L("谢了，慢走！", "Xiè le, màn zǒu!", "Cảm ơn, đi thong thả!"),
+        price: L("四十五块一本，你问老板。", "Sìshíwǔ kuài yì běn, nǐ wèn lǎobǎn.", "Bốn mươi lăm một quyển, bạn hỏi ông chủ."),
+        fresh: L("书是新的吧？", "Shū shì xīn de ba?", "Sách là mới chứ?"),
+        haggle: L("四十五块，不能再少了，我赶时间。", "Sìshíwǔ kuài, bù néng zài shǎo le, wǒ gǎn shíjiān.", "Bốn mươi lăm, không bớt được, tôi vội."),
+        menu: L("汉语教程第一册、第二册，你要哪个？", "Hànyǔ jiàochéng dì yī cè, dì èr cè, nǐ yào nǎge?", "Giáo trình quyển 1, quyển 2, lấy quyển nào?"),
+        when: L("……我赶时间，不知道几点。", "...Wǒ gǎn shíjiān, bù zhīdào jǐ diǎn.", "...Tôi vội, không biết mấy giờ."),
+        dunno: [
+          L("我赶时间，不清楚。", "Wǒ gǎn shíjiān, bù qīngchu.", "Tôi vội, không rõ."),
+          L("问老板吧，我就来看一眼。", "Wèn lǎobǎn ba, wǒ jiù lái kàn yìyǎn.", "Hỏi ông chủ đi, tôi chỉ ghé xem một chút.")
+        ],
+        topic: ["汉语教程", "第一册", "第二册", "书", "块", "买", "要", "赶时间"]
+      }
+    ];
     stationNpcs.forEach((n) => { n.world = "station"; });
     marketNpcs.forEach((n) => { n.world = "market"; });
     schoolNpcs.forEach((n) => { n.world = "school"; });
+    classNpcs.forEach((n) => { n.world = "class"; });
+    bookNpcs.forEach((n) => { n.world = "book"; });
 
     const SCENES = {
       market: {
@@ -795,11 +1015,49 @@
         hallSign: "教学楼",
         hallDoor: "上课",
         doors: {
-          "20,7": { to: "market", label: "市场", labelVi: "chợ", spawn: { c: 3, r: 8 } }
+          "20,7": { to: "market", label: "市场", labelVi: "chợ", spawn: { c: 3, r: 8 } },
+          "1,7": { to: "class", label: "自习室", labelVi: "phòng tự học", spawn: { c: 18, r: 8 } },
+          "10,13": { to: "book", label: "书店", labelVi: "nhà sách", spawn: { c: 10, r: 8 } }
+        }
+      },
+      class: {
+        map: CLASS_MAP,
+        npcs: classNpcs,
+        stallLook: {
+          "4,4": { a: "#4aa3d8", b: "#fff8ee", sign: "书", dots: ["#f2b84b", "#7b4bb5", "#e85d4c"] }
+        },
+        sign: { x: 11 * T, y: 12.15 * T, text: "教室" },
+        spawn: { c: 10, r: 8 },
+        chatName: "lớp học",
+        trees: true,
+        paved: true,
+        hallSign: "汉语教室",
+        hallDoor: "上课",
+        doors: {
+          "20,7": { to: "school", label: "学校", labelVi: "trường học", spawn: { c: 3, r: 8 } }
+        }
+      },
+      book: {
+        map: BOOK_MAP,
+        npcs: bookNpcs,
+        stallLook: {
+          "4,4": { a: "#7b4bb5", b: "#fff8ee", sign: "教", dots: ["#4aa3d8", "#f2b84b", "#e85d4c"] },
+          "10,4": { a: "#e07a3d", b: "#fff8ee", sign: "语", dots: ["#7ec8ea", "#f2a2c0", "#3cb371"] },
+          "16,4": { a: "#3cb371", b: "#fff8ee", sign: "典", dots: ["#f2b84b", "#7b4bb5", "#e85d4c"] }
+        },
+        sign: { x: 11 * T, y: 12.15 * T, text: "书店" },
+        spawn: { c: 10, r: 8 },
+        chatName: "nhà sách",
+        trees: false,
+        paved: true,
+        hallSign: "汉语书店",
+        hallDoor: "进店",
+        doors: {
+          "20,7": { to: "school", label: "学校", labelVi: "trường học", spawn: { c: 10, r: 11 } }
         }
       }
     };
-    function allNpcs() { return marketNpcs.concat(stationNpcs, schoolNpcs); }
+    function allNpcs() { return marketNpcs.concat(stationNpcs, schoolNpcs, classNpcs, bookNpcs); }
     allNpcs().forEach((n) => {
       n.history = [];
       if (n.route) n.route = n.route.map(([c, r]) => ({ x: (c + 0.5) * T, y: (r + 0.5) * T }));
@@ -870,7 +1128,14 @@
       ming:    ["学校里", "trong trường"],
       hong:    ["学校里", "trong trường"],
       dad:     ["学校门口", "cổng trường"],
-      guard:   ["学校大门", "cổng lớn trường"]
+      guard:   ["学校大门", "cổng lớn trường"],
+      hwang:   ["学校·汉语教室", "lớp tiếng Hán trong trường"],
+      cfang:   ["汉语教室里", "trong lớp tiếng Hán"],
+      cgang:   ["汉语教室里", "trong lớp tiếng Hán"],
+      cbook:   ["汉语教室·教材角", "góc giáo trình trong lớp"],
+      cboss:   ["学校·书店", "nhà sách trong trường"],
+      bxiaoyu: ["书店里", "trong nhà sách"],
+      bxue:    ["书店里", "trong nhà sách"]
     };
     // Nhiem vu ngay/tuan — NPC giao truc tiep khi noi chuyen (giver = npc id).
     // ev: buy / chat / chat_npc / visit / srs_ok / price / hsk2 / buy_scene
@@ -882,7 +1147,9 @@
       { id: "d-srs",     giver: "dou",     zh: "答对两个复习词",     vi: "Trả lời đúng 2 từ ôn tập",   ev: "srs_ok", n: 2,             rw: "称号·记忆新星" },
       { id: "d-bao",     giver: "bao",     zh: "买一个肉包",         vi: "Mua một cái bánh bao thịt",  ev: "buy",    item: "肉包",     n: 1, rw: "称号·包子粉" },
       { id: "d-st",      giver: "tix",     zh: "去火车站找小李",     vi: "Đến ga tàu tìm tiểu Lý",    ev: "visit",  scene: "station", n: 1, rw: "称号·旅行家" },
-      { id: "d-sc",      giver: "teacher", zh: "去学校找李老师",     vi: "Đến trường tìm cô Lý",      ev: "visit",  scene: "school",  n: 1, rw: "称号·学生" }
+      { id: "d-sc",      giver: "teacher", zh: "去学校找李老师",     vi: "Đến trường tìm cô Lý",      ev: "visit",  scene: "school",  n: 1, rw: "称号·学生" },
+      { id: "d-class",   giver: "hwang",   zh: "去教室找王老师",     vi: "Đến lớp tìm thầy Vương",   ev: "visit",  scene: "class",   n: 1, rw: "称号·汉语小能手" },
+      { id: "d-book",    giver: "cboss",   zh: "去书店买汉语教程第一册", vi: "Đến nhà sách mua giáo trình Hán ngữ quyển 1", ev: "buy", item: "汉语教程第一册", n: 1, rw: "称号·书虫" }
     ];
     const WEEKLY_POOL = [
       { id: "w-buy10",   giver: "snack",   zh: "本周买十样东西",     vi: "Tuần này mua 10 món",        ev: "buy",       n: 10, rw: "称号·大采购" },
