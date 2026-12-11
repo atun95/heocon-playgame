@@ -813,6 +813,14 @@ ${styleRule}`;
       try { return JSON.parse(m[0]); } catch (e) { return null; }
     }
     const trainExCache = {};
+    // Pollinations free rate-limit theo IP: moi request phai cach nhau >=3.5s
+    // ke ca retry/lastChance, neu khong se bi 429 lien tiep.
+    let lastPolliAt = 0;
+    async function polliSlot() {
+      const wait = 3500 - (Date.now() - lastPolliAt);
+      if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+      lastPolliAt = Date.now();
+    }
     async function getTrainExamples(npc) {
       const token = localStorage.getItem(SESSION_KEY);
       if (!token) return [];
@@ -1112,6 +1120,7 @@ ${styleRule}`;
         return data.text || "";
       };
       const fetchPolli = async () => {
+        await polliSlot();
         const ctrl = new AbortController();
         const timer = setTimeout(() => ctrl.abort(), 20000);
         const r = await fetch("https://text.pollinations.ai/openai", {
@@ -1130,15 +1139,15 @@ ${styleRule}`;
       };
       const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       let raw = "", lastErr = null;
-      // edge -> polli -> nghi -> polli -> nghi -> polli: thua nhung it rot
-      // fallback hon, dac biet khi user chat nhanh bi rate-limit.
-      const tries = [fetchEdge, fetchPolli, fetchPolli, fetchPolli];
+      // edge -> polli -> nghi -> polli -> nghi -> polli -> nghi -> polli:
+      // throttle 3.5s/request + backoff dai dan chong rate-limit.
+      const tries = [fetchEdge, fetchPolli, fetchPolli, fetchPolli, fetchPolli];
       for (let i = 0; i < tries.length; i++) {
         try {
           raw = await tries[i]();
           if (raw) break;
         } catch (e) { lastErr = e; }
-        if (!raw && i < tries.length - 1) await sleep(1200 * (i + 1));
+        if (!raw && i < tries.length - 1) await sleep(1500 * (i + 1));
       }
       if (!raw) throw lastErr || new Error("no llm");
       const line = parseReply(raw);
@@ -1373,6 +1382,7 @@ ${styleRule}`;
     // Model bo sot py -> goi nhanh pollinations danh dau pinyin (chi khi can)
     async function fetchPinyin(zh) {
       try {
+        await polliSlot();
         const ctrl = new AbortController();
         const timer = setTimeout(() => ctrl.abort(), 10000);
         const r = await fetch("https://text.pollinations.ai/openai", {
@@ -1398,6 +1408,7 @@ ${styleRule}`;
     // hon nen de qua rate-limit hon prompt day du.
     async function lastChanceReply(npc, text) {
       try {
+        await polliSlot();
         const ctrl = new AbortController();
         const timer = setTimeout(() => ctrl.abort(), 18000);
         const r = await fetch("https://text.pollinations.ai/openai", {
@@ -1463,7 +1474,7 @@ ${styleRule}`;
         ans = await llmReply(npc, text);
       } catch (e) {
         ans = await fallbackReply(npc, text);
-        if (!ans.note) ans.note = "网上没连上，摊主先用现成的话。";
+        if (!ans.note) ans.note = "网上没连上，先用现成的话。";
       }
       if (ans.line && ans.line.zh && !ans.line.py) {
         ans.line.py = await fetchPinyin(ans.line.zh);
