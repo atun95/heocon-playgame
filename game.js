@@ -1271,10 +1271,11 @@ ${styleRule}`;
           ${offerHtml}
         </div>
         <div class="sayrow">
-          <input id="free" placeholder="Tự gõ, hoặc giữ mic nói tiếng Trung…" ${busy ? "disabled" : ""}>
-          <button type="button" id="mic" aria-label="Giữ để nói tiếng Trung" title="Giữ để nói · chạm nhanh để bật/tắt" ${busy ? "disabled" : ""}><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z"/></svg></button>
+          <input id="free" placeholder="${isAppleTouch() ? "Gõ, hoặc chạm mic / mic bàn phím…" : "Tự gõ, hoặc giữ mic nói tiếng Trung…"}" ${busy ? "disabled" : ""}>
+          <button type="button" id="mic" aria-label="${isAppleTouch() ? "Chạm để nói tiếng Trung" : "Giữ để nói tiếng Trung"}" title="${isAppleTouch() ? "Chạm để bắt đầu/dừng nói" : "Giữ để nói · chạm nhanh để bật/tắt"}" ${busy ? "disabled" : ""}><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z"/></svg></button>
           <button type="button" id="say" ${busy ? "disabled" : ""}>说</button>
         </div>
+        ${isAppleTouch() ? `<p class="voicehint">iPhone: chạm mic để nói · hoặc chạm ô chữ rồi dùng mic trên bàn phím</p>` : ""}
         <div class="rowbtns">
           <button type="button" class="ghost" id="leave">先走了</button>
         </div>`;
@@ -1282,24 +1283,32 @@ ${styleRule}`;
       box.querySelectorAll("[data-q]").forEach((btn) => btn.addEventListener("click", () => acceptQuest(btn.dataset.q)));
       box.querySelector("#say").addEventListener("click", () => sendFree(npc));
       const micBtn = box.querySelector("#mic");
-      micBtn.addEventListener("pointerdown", (e) => {
-        e.preventDefault();
-        try { micBtn.setPointerCapture(e.pointerId); } catch (err) {}
-        if (voiceHolding && voiceToggle) { stopVoice(); return; }
-        voiceDownAt = Date.now();
-        startVoice(npc);
-      });
-      ["pointerup", "pointercancel"].forEach((ev) => micBtn.addEventListener(ev, () => {
-        if (!voiceHolding || voiceToggle) return;
-        if (Date.now() - voiceDownAt < 350) { voiceToggle = true; return; } // cham nhanh -> che do bat/tat
-        stopVoice();
-      }));
+      if (isAppleTouch()) {
+        micBtn.addEventListener("click", (e) => {
+          e.preventDefault();
+          if (voiceHolding) stopVoice();
+          else startVoice(npc);
+        });
+      } else {
+        micBtn.addEventListener("pointerdown", (e) => {
+          e.preventDefault();
+          try { micBtn.setPointerCapture(e.pointerId); } catch (err) {}
+          if (voiceHolding && voiceToggle) { stopVoice(); return; }
+          voiceDownAt = Date.now();
+          startVoice(npc);
+        });
+        ["pointerup", "pointercancel"].forEach((ev) => micBtn.addEventListener(ev, () => {
+          if (!voiceHolding || voiceToggle) return;
+          if (Date.now() - voiceDownAt < 350) { voiceToggle = true; return; }
+          stopVoice();
+        }));
+      }
       micBtn.addEventListener("contextmenu", (e) => e.preventDefault());
       box.querySelector("#free").addEventListener("keydown", (e) => {
         if (e.key === "Enter") { e.preventDefault(); sendFree(npc); }
       });
       box.querySelector("#leave").addEventListener("click", closeTalk);
-      box.querySelector("#hear").addEventListener("click", () => speak(line.zh));
+      box.querySelector("#hear").addEventListener("click", () => speak(line.zh, true));
     }
     function returnOpener(npc) {
       if (npc.world === "station") {
@@ -1363,51 +1372,80 @@ ${styleRule}`;
       renderTalk();
       speak(c.reply.zh);
     }
-    // Voice input kieu chat: GIU nut mic de ghi am, THA RA la gui.
-    // SpeechRecognition (Chrome/Edge), nhan dien tieng Trung zh-CN.
+    // Voice: Android/Chrome giu mic; iPhone cham bat/tat + tat TTS truoc (Safari hay hong mic sau khi nghe NPC).
     let voiceRec = null, voiceHolding = false, voiceNpc = null;
     let voiceFinal = "", voiceInterim = "", voiceSent = false;
     let voiceToggle = false, voiceDownAt = 0;
+    let voiceWatch = null;
+    function isAppleTouch() {
+      return /iPad|iPhone|iPod/.test(navigator.userAgent || "")
+        || (navigator.platform === "MacIntel" && (navigator.maxTouchPoints || 0) > 1);
+    }
     function paintMic(on) {
       const m = document.getElementById("mic");
       if (m) m.classList.toggle("rec", on);
     }
-    function startVoice(npc) {
+    function focusKeyboardDictation() {
+      const inp = document.getElementById("free");
+      if (inp) {
+        inp.focus();
+        try { inp.click(); } catch (e) {}
+      }
+      toast("Chạm mic trên bàn phím iPhone để nói, rồi bấm 说");
+    }
+    async function startVoice(npc) {
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SR) {
-        toast("Trình duyệt này chưa hỗ trợ mic. Dùng Chrome trên Android, hoặc gõ chữ.");
+        if (isAppleTouch()) focusKeyboardDictation();
+        else toast("Trình duyệt này chưa hỗ trợ mic. Dùng Chrome, hoặc gõ chữ.");
         return;
       }
       if (voiceHolding) return;
-      voiceNpc = npc; voiceFinal = ""; voiceInterim = ""; voiceSent = false; voiceToggle = false;
-      voiceRec = new SR();
-      voiceRec.lang = "zh-CN";
-      voiceRec.interimResults = true;
-      voiceRec.continuous = true;
-      voiceRec.maxAlternatives = 1;
-      voiceRec.onstart = () => { voiceHolding = true; paintMic(true); };
-      voiceRec.onend = () => {
-        voiceHolding = false; voiceToggle = false; paintMic(false);
+      if (window.speechSynthesis) {
+        try { speechSynthesis.cancel(); } catch (e) {}
+        await new Promise((r) => setTimeout(r, isAppleTouch() ? 350 : 80));
+      }
+      voiceNpc = npc; voiceFinal = ""; voiceInterim = ""; voiceSent = false; voiceToggle = isAppleTouch();
+      const rec = new SR();
+      voiceRec = rec;
+      rec.lang = "zh-CN";
+      rec.interimResults = true;
+      rec.continuous = !isAppleTouch();
+      rec.maxAlternatives = 1;
+      rec.onstart = () => {
+        voiceHolding = true;
+        paintMic(true);
+        if (isAppleTouch()) toast("Đang nghe… nói tiếng Trung, chạm mic lần nữa để gửi");
+      };
+      rec.onend = () => {
+        if (voiceWatch) { clearTimeout(voiceWatch); voiceWatch = null; }
+        voiceHolding = false; paintMic(false);
         const text = (voiceFinal + voiceInterim).trim();
         voiceInterim = "";
-        if (text && voiceNpc && !voiceSent) {
+        const target = voiceNpc;
+        voiceRec = null; voiceNpc = null; voiceToggle = false;
+        if (text && target && !voiceSent) {
           voiceSent = true;
           const inp = document.getElementById("free");
           if (inp) inp.value = text;
-          sendFree(voiceNpc);
+          sendFree(target);
+        } else if (isAppleTouch() && target && !voiceSent && !text) {
+          focusKeyboardDictation();
         }
-        voiceRec = null; voiceNpc = null;
       };
-      voiceRec.onerror = (e) => {
+      rec.onerror = (e) => {
         if (e.error === "not-allowed" || e.error === "service-not-allowed") {
-          toast("Hãy cho phép micro trong trình duyệt");
+          toast("Hãy cho phép micro trong Cài đặt → Safari");
         } else if (e.error === "audio-capture") {
           toast("Không mở được micro");
+        } else if (e.error === "network") {
+          toast("Mic cần mạng. Thử lại hoặc gõ chữ.");
         } else if (e.error !== "aborted" && e.error !== "no-speech") {
-          toast("Mic lỗi, hãy thử lại hoặc gõ chữ");
+          if (isAppleTouch()) focusKeyboardDictation();
+          else toast("Mic lỗi, hãy thử lại hoặc gõ chữ");
         }
       };
-      voiceRec.onresult = (e) => {
+      rec.onresult = (e) => {
         let interim = "";
         for (let i = e.resultIndex; i < e.results.length; i++) {
           const r = e.results[i];
@@ -1417,15 +1455,28 @@ ${styleRule}`;
         voiceInterim = interim;
         const inp = document.getElementById("free");
         if (inp) inp.value = (voiceFinal + interim).trim();
+        if (isAppleTouch() && e.results[e.results.length - 1].isFinal && (voiceFinal + interim).trim()) {
+          try { rec.stop(); } catch (err) {}
+        }
       };
       try {
-        voiceRec.start();
-        const rec = voiceRec;
-        setTimeout(() => { if (voiceHolding && voiceRec === rec) stopVoice(); }, 30000);
-      } catch (e) { toast("打不开麦克风"); voiceRec = null; }
+        rec.start();
+        voiceWatch = setTimeout(() => {
+          if (voiceRec === rec && voiceHolding) {
+            try { rec.stop(); } catch (err) {}
+          }
+        }, isAppleTouch() ? 12000 : 30000);
+      } catch (e) {
+        voiceRec = null;
+        if (isAppleTouch()) focusKeyboardDictation();
+        else toast("Không mở được micro");
+      }
     }
     function stopVoice() {
-      if (voiceHolding && voiceRec) { try { voiceRec.stop(); } catch (e) {} }
+      if (voiceWatch) { clearTimeout(voiceWatch); voiceWatch = null; }
+      if (voiceRec) {
+        try { voiceRec.stop(); } catch (e) {}
+      }
     }
     // Pinyin cuc bo (pinyin-pro): luon co dong py duoi cau Han, khong can goi mang.
     let pinyinFn = null;
@@ -1557,14 +1608,17 @@ ${styleRule}`;
       const nxt = sendQueue.shift();
       if (nxt) setTimeout(() => sendFree(nxt.npc, nxt.text), 250);
     }
-    function speak(text) {
+    function speak(text, force) {
       // Chi doc dong chu Han dau tien — cat bo pinyin/tieng Viet neu lo vao.
+      // iPhone: tu dong doc (TTS) de dang lam hong mic Safari, nen chi doc khi bam 听.
+      if (isAppleTouch() && !force) return;
       const zh = String(text || "").split("\n")[0].replace(/[^\u4e00-\u9fff\u3400-\u4dbf，。！？、；：（）“”‘’…—·\s0-9]/g, "").trim();
       if (!window.speechSynthesis || !zh || zh === "……") return;
+      if (voiceHolding) stopVoice();
       const u = new SpeechSynthesisUtterance(zh);
       u.lang = "zh-CN";
       u.rate = 0.86;
-      speechSynthesis.cancel();
+      try { speechSynthesis.cancel(); } catch (e) {}
       speechSynthesis.speak(u);
     }
 
