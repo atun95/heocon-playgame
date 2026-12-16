@@ -26,16 +26,41 @@
     function loadSettings() {
       try {
         const s = JSON.parse(localStorage.getItem("cho-llm-v1") || "{}");
-        return { showVi: !!s.showVi };
+        const hsk = Math.min(4, Math.max(1, Number(s.hsk) || 2));
+        return { showVi: !!s.showVi, hsk };
       } catch (e) {
-        return { showVi: false };
+        return { showVi: false, hsk: 2 };
       }
     }
     function saveSettings() {
       settings.showVi = document.getElementById("showVi").checked;
+      settings.hsk = Math.min(4, Math.max(1, Number(document.getElementById("hskLevel").value) || 2));
       localStorage.setItem("cho-llm-v1", JSON.stringify(settings));
       document.getElementById("menu").hidden = true;
-      toast("保存了");
+      srsVocab = null;
+      questData = null;
+      refreshQuests();
+      toast("已保存 · HSK" + settings.hsk);
+    }
+    function closeOverlays(keep) {
+      if (keep !== "talk") {
+        if (talking) stopVoice();
+        talking = null;
+        const talk = document.getElementById("talk");
+        if (talk) talk.hidden = true;
+      }
+      if (keep !== "quest") {
+        const q = document.getElementById("questPanel");
+        if (q) q.hidden = true;
+      }
+      if (keep !== "chat") {
+        const c = document.getElementById("chat");
+        if (c) c.hidden = true;
+      }
+      if (keep !== "menu") {
+        const m = document.getElementById("menu");
+        if (m) m.hidden = true;
+      }
     }
 
     function solidAt(x, y) {
@@ -689,15 +714,18 @@
         localStorage.setItem(key, JSON.stringify(arr));
       } catch (e) {}
     }
-    function inferUserLevel(npc) {
-      const userMsgs = (npc.history || []).filter((m) => m.role === "user").map((m) => m.content || "");
-      if (!userMsgs.length) return "对方刚开口：用 HSK1-4 的短句，清楚好懂。";
-      const hasLatin = userMsgs.some((s) => /[a-zA-ZÀ-ỹ]{3,}/.test(s));
-      const avgLen = userMsgs.reduce((sum, s) => sum + s.length, 0) / userMsgs.length;
-      if (hasLatin || avgLen <= 8) {
-        return "对方中文还在练习：多用 HSK1-2 短句，别用难词，别用长句。";
-      }
-      return "对方中文还可以：仍只用 HSK1-4 常用词和简单句，不要故意说难。";
+    function hskLevel() {
+      return Math.min(4, Math.max(1, Number(settings.hsk) || 2));
+    }
+    function inferUserLevel() {
+      const h = hskLevel();
+      const guide = {
+        1: "对方选定 HSK1：只用最简单词和一句短话（你好、我、是、有、吃、买、多少钱、谢谢）。",
+        2: "对方选定 HSK2：控制在 HSK1-2（想、会、喜欢、因为、但是、几点），一两句短句。",
+        3: "对方选定 HSK3：控制在 HSK1-3（可以、已经、还是、虽然、觉得），仍要短句清楚。",
+        4: "对方选定 HSK4：可用到 HSK4 常用词，但仍用短句，别用生僻词和长难句。"
+      };
+      return guide[h] || guide[2];
     }
 
     function systemPrompt(npc) {
@@ -723,16 +751,17 @@
         npc.from ? `老家：${npc.from}` : ""
       ].filter(Boolean).join("；");
       const personaNote = personaBits ? `\n你的人设细节（${personaBits}），被问到就按这个答，别前后矛盾。` : "";
+      const h = hskLevel();
       const styleRule = `说话方式（非常重要）：
 - 像中国${W.who}聊天，自然一点，可带口语词（${W.cheer}）。
-- 每次只说 1 到 2 句短句，方便汉语学习者听懂；接住对方的话后，需要时再问一个很简单的小问题。不要像考试一样连续追问。
+- 每次只说 1 到 2 句短句；接住对方的话后，需要时再问一个很简单的小问题。不要连续追问。
 - 对方名字叫「${actorName}」，熟了可以叫一声，别每句都叫。记住前面聊过的内容，不重新自我介绍，不重复刚刚说过的话。
-- 如果对方打了错别字、用拼音或夹越南语，像热心${W.warm}一样猜懂意思，用简单中文接话，不要说教，不要提人工智能。
-- 对方问基本情况（你是谁、叫什么、几岁、家人、哪里人、做什么、会不会中文、几点）时，按你的身份简短回答；不知道就说不知道，或让对方去问别人。
-- 学习目标（硬性）：只用 HSK1-4 的常用词和语法。多用：是、在、有、要、想、会、能、可以、喜欢、觉得、因为、所以、但是、虽然、还是、已经、正在、一下、一点、多少、几、怎么、什么、哪里。少用或不用生僻字、成语、书面语、HSK5+ 难词，也不要用很长的复杂句。想说难词时，换成简单说法（例如「红烧」→「烧着吃」，「清蒸」→「蒸着吃」，「候车」→「等车」，「检票」→「看票」）。话题也尽量练这些词：买卖、问路、时间、家人、学校、吃喝、坐车。
-- ${levelNote}
+- 语言理解：对方可能说中文、越南语或英语（也可拼音/错别字）。你要听懂意思，然后用简单中文回答；不要整段用越南语或英语回答，除非对方明确要求。
+- 如果对方要复习单词、问「什么意思」「怎么说」，就用 HSK${h} 程度带他练：先给出中文词，再给拼音和越南语，并请他用这个词说一句。
+- 对方问基本情况（你是谁、叫什么、几岁、家人、哪里人、做什么、几点）时，按你的身份简短回答；不知道就说不知道。
+- 学习目标（硬性）：${levelNote} 想说难词就换成简单说法。
 ${boughtNote}${factsNote ? "\n" + factsNote : ""}${personaNote}
-只输出合法 JSON，不要 markdown：{"zh":"简单口语中文（HSK1-4）","py":"带声调拼音（必填，不能空）","vi":"一句简单越南语"}
+只输出合法 JSON，不要 markdown：{"zh":"简单口语中文（HSK${h}）","py":"带声调拼音（必填，不能空）","vi":"一句简单越南语"}
 如果对方刚提到值得记住的个人喜好、家里几口人、${W.mem}，可加可选短字段 "mem":"十几个字以内的中文备忘"；没有新信息就不要加 "mem"。`;
       if (npc.walker) {
         if (worldKey === "station") {
@@ -916,12 +945,15 @@ ${styleRule}`;
       try { localStorage.setItem(srsKey(), JSON.stringify(srsData || {})); } catch (e) {}
     }
     function srsWords() {
-      if (srsVocab) return srsVocab;
       const seen = new Set();
-      srsVocab = [];
-      allNpcs().forEach((n) => (n.goods || []).forEach((g) => {
-        if (g.zh && !seen.has(g.zh)) { seen.add(g.zh); srsVocab.push(g); }
-      }));
+      const out = [];
+      const add = (g) => {
+        if (g && g.zh && !seen.has(g.zh)) { seen.add(g.zh); out.push(g); }
+      };
+      allNpcs().forEach((n) => (n.goods || []).forEach(add));
+      const bank = (typeof HSK_WORDS !== "undefined" && HSK_WORDS[hskLevel()]) || [];
+      bank.forEach(add);
+      srsVocab = out;
       return srsVocab;
     }
     // NPC vua noi chua tu moi -> dua vao danh sach on (stage 0, on sau 1 ngay)
@@ -944,7 +976,10 @@ ${styleRule}`;
         .filter((zh) => data[zh] && data[zh].due <= now && byZh.has(zh))
         .sort((a, b) => data[a].due - data[b].due)
         .slice(0, n)
-        .map((zh) => ({ zh, keys: byZh.get(zh).keys || [] }));
+        .map((zh) => {
+          const g = byZh.get(zh) || {};
+          return { ...g, zh, keys: g.keys || [zh] };
+        });
     }
     // Cham cau tra loi cua user cho tu NPC vua hoi
     function srsGrade(text) {
@@ -952,6 +987,7 @@ ${styleRule}`;
       const data = srsLoad();
       let changed = false, okCount = 0;
       pendingSrs.forEach((w) => {
+        if (!data[w.zh]) data[w.zh] = { s: 0, due: Date.now(), tries: 0 };
         const e = data[w.zh];
         if (!e) return;
         if (has(text, [w.zh, ...(w.keys || [])])) {
@@ -987,7 +1023,7 @@ ${styleRule}`;
       "其余", "其他", "别的", "另外", "此外", "并且", "要么", "以便", "以免", "免得"
     ];
     let questData = null, questDataKey = "";
-    function questKey() { return "cho-quests-v2:" + (myAccountKey() || "guest"); }
+    function questKey() { return "cho-quests-v3:" + (myAccountKey() || "guest") + ":h" + hskLevel(); }
     function questLoad() {
       const k = questKey();
       if (questData && questDataKey === k) return questData;
@@ -1026,15 +1062,14 @@ ${styleRule}`;
       }
       return arr.slice(0, Math.min(n, pool.length));
     }
-    // Cac nhiem vu cua ky hien tai: 3 ngay + 14 tuan (2/ngay, mo dan)
+    // Nhiem vu theo HSK dang chon: 3 nhiem vu / ngay
     function questInstances() {
-      const dk = dayKey(), wk = weekKey();
+      const dk = dayKey();
+      const h = hskLevel();
+      const pool = DAILY_POOL.filter((t) => (t.hsk || 1) === h);
       const out = [];
-      pickSeeded(DAILY_POOL, "d:" + dk, 3).forEach((tpl) =>
-        out.push({ key: tpl.id + "@" + dk, tpl, period: "day", unlockDay: 0 }));
-      // Tam tat nhiem vu tuan — chi lam nhiem vu ngay truoc mat
-      pickSeeded(WEEKLY_POOL, "w:" + wk, 0).forEach((tpl, i) =>
-        out.push({ key: tpl.id + "@" + wk, tpl, period: "week", unlockDay: Math.floor(i / 2) }));
+      pickSeeded(pool.length ? pool : DAILY_POOL, "d:h" + h + ":" + dk, 3).forEach((tpl) =>
+        out.push({ key: tpl.id + "@h" + h + "@" + dk, tpl, period: "day", unlockDay: 0 }));
       return out;
     }
     function questUnlocked(inst) {
@@ -1103,13 +1138,11 @@ ${styleRule}`;
         const status = st.st === 2 ? "✅" : st.st === 1 ? `${st.p}/${inst.tpl.n}` : `📍${spot[0]}`;
         return `<div class="quest ${st.st === 2 ? "done" : st.st === 1 ? "act" : ""}"><div class="q-top"><b>${st.st === 2 ? "✅ " : ""}${inst.tpl.zh}</b><em>${status}</em></div><span>${inst.tpl.vi} · ${spot[1]}找${npcName(inst.tpl.giver)}</span></div>`;
       };
-      const inst = questInstances().filter(questUnlocked);
-      const day = inst.filter((i) => i.period === "day");
-      const week = inst.filter((i) => i.period === "week");
-      const cnt = (arr) => arr.filter((i) => questSt(data, i).st === 2).length;
+      const day = questInstances().filter(questUnlocked);
+      const cnt = day.filter((i) => questSt(data, i).st === 2).length;
       el.innerHTML =
-        (day.length ? `<div class="quest-sec">今日任务 · ${cnt(day)}/${day.length}</div>` + day.map(row).join("") : "") +
-        (week.length ? `<div class="quest-sec">本周任务 · ${cnt(week)}/${week.length}</div>` + week.map(row).join("") : "");
+        `<div class="quest-sec">HSK${hskLevel()} · 今日任务 · ${cnt}/${day.length || 0}</div>` +
+        (day.length ? day.map(row).join("") : `<div class="quest">暂无任务</div>`);
     }
     function refreshQuests() { renderQuests(); }
     function logTrainPair(npc, q, a) {
@@ -1233,55 +1266,108 @@ ${styleRule}`;
       const g = npc.goods.find((item) => has(userText, item.keys));
       return g ? g.zh : null;
     }
+    function pushUi(npc, role, line) {
+      if (!npc.uiLog) npc.uiLog = [];
+      const row = withPinyin(typeof line === "string" ? { zh: line, py: "", vi: "" } : { zh: line.zh || "", py: line.py || "", vi: line.vi || "" });
+      npc.uiLog.push({ role, zh: row.zh, py: row.py || "", vi: row.vi || "" });
+      if (npc.uiLog.length > 40) npc.uiLog.splice(0, npc.uiLog.length - 40);
+    }
+    function startVocabReview(npc) {
+      if (busy) return;
+      const h = hskLevel();
+      const bank = (typeof HSK_WORDS !== "undefined" && HSK_WORDS[h]) ? HSK_WORDS[h] : [];
+      const due = srsDueWords(1);
+      const word = due[0] || bank[Math.floor(Math.random() * Math.max(1, bank.length))] || { zh: "你好", py: "nǐ hǎo", vi: "xin chào", en: "hello" };
+      const data = srsLoad();
+      if (!data[word.zh]) {
+        data[word.zh] = { s: 0, due: Date.now(), tries: 0 };
+        srsSave();
+      }
+      pendingSrs = [word];
+      const ask = L(
+        `我们复习一个词。这个用中文怎么说：${word.vi || word.en || word.zh}？`,
+        `Wǒmen fùxí yí gè cí. Zhège yòng Zhōngwén zěnme shuō: ${word.vi || word.en || word.zh}?`,
+        `Chúng ta ôn một từ. Tiếng Trung nói thế nào: ${word.vi || word.en || word.zh}?`
+      );
+      said = null;
+      note = `复习 · HSK${h}`;
+      current = ask;
+      pushUi(npc, "assistant", ask);
+      renderTalk();
+      speak(ask.zh, true);
+    }
 
     function renderTalk() {
       const box = document.getElementById("talk");
       if (!talking) { box.hidden = true; return; }
       const npc = npcs.find((n) => n.id === talking);
+      if (!npc) { box.hidden = true; return; }
       const line = withPinyin(current) || { zh: "", py: "", vi: "" };
       current = line;
-      const vi = settings.showVi && line.vi ? `<div class="vi">${line.vi}</div>` : "";
-      const saidHtml = said ? `<div class="said">你：${said.zh}</div>` : "";
+      if (!npc.uiLog) npc.uiLog = [];
+      const log = npc.uiLog.slice();
+      if (busy && line.zh === "……") {
+        log.push({ role: "assistant", zh: "……", py: "", vi: "" });
+      } else if (line.zh && line.zh !== "……") {
+        const last = log[log.length - 1];
+        if (!last || last.role !== "assistant" || last.zh !== line.zh) {
+          /* current already in uiLog when pushed */
+        }
+      }
+      const bubbles = (npc.uiLog.length ? npc.uiLog : [{ role: "assistant", zh: line.zh, py: line.py, vi: line.vi }]).map((m) => {
+        const mine = m.role === "user";
+        const vi = settings.showVi && m.vi ? `<div class="vi">${m.vi}</div>` : "";
+        const hear = !mine && m.zh && m.zh !== "……"
+          ? `<button type="button" class="ghost hear-one" data-zh="${String(m.zh).replace(/"/g, "&quot;")}">听</button>`
+          : "";
+        return `<div class="bubble ${mine ? "me" : "npc"}">
+          <div class="b-meta">${mine ? "你" : npc.name}${hear}</div>
+          <div class="zh">${m.zh || ""}</div>
+          ${m.py ? `<div class="py">${m.py}</div>` : ""}
+          ${vi}
+        </div>`;
+      }).join("");
       const choices = busy ? "" : npc.choices.map((c, i) =>
         `<button type="button" data-i="${i}"><b>${c.say.zh}</b><small>${c.say.py || fetchPinyin(c.say.zh)}</small></button>`
       ).join("");
       const offers = busy ? [] : questOffersFor(npc.id);
       const offerHtml = offers.length
-        ? `<div class="choices">${offers.map((o) => {
-            const spot = NPC_SPOTS[o.tpl.giver] || ["", ""];
-            return `<button type="button" data-q="${o.key}"><b>📋 ${o.tpl.zh}</b><small>${o.tpl.vi} · ${spot[1]}</small></button>`;
-          }).join("")}</div>`
+        ? `<div class="choices quest-offers">${offers.map((o) =>
+            `<button type="button" data-q="${o.key}"><b>📋 ${o.tpl.zh}</b><small>${o.tpl.vi}</small></button>`
+          ).join("")}</div>`
         : "";
       box.hidden = false;
       box.innerHTML = `
-        <div class="scroll">
+        <div class="talkhead">
           <div class="who">
             <div class="face" style="box-shadow: inset 0 -8px 0 ${npc.apron || npc.shirt}"><i class="l"></i><i class="r"></i>${npc.bun ? `<b style="background:${npc.hair}"></b>` : ""}</div>
-            <strong>${npc.name}</strong><span>· ${npc.stall}</span>
+            <div>
+              <strong>${npc.name}</strong>
+              <span class="talksub">${npc.stall} · HSK${hskLevel()}</span>
+            </div>
           </div>
-          ${saidHtml}
-          <div class="zhrow">
-            <div class="zh" id="zh">${line.zh || ""}</div>
-            <button type="button" class="ghost" id="hear">听</button>
-          </div>
-          <div class="py">${line.py || ""}</div>
-          ${vi}
-          <div class="note">${note}</div>
-          <div class="choices">${choices}</div>
-          ${offerHtml}
+          <button type="button" class="ghost" id="leave">关闭</button>
         </div>
+        <div class="scroll chatlog" id="chatlog">${bubbles}</div>
+        <div class="note">${note || ""}</div>
+        <div class="talktools">
+          <button type="button" class="ghost" id="btnVocab" ${busy ? "disabled" : ""}>复习单词</button>
+        </div>
+        <div class="choices">${choices}</div>
+        ${offerHtml}
         <div class="sayrow">
-          <input id="free" placeholder="${isAppleTouch() ? "Gõ, hoặc chạm mic / mic bàn phím…" : "Tự gõ, hoặc giữ mic nói tiếng Trung…"}" ${busy ? "disabled" : ""}>
-          <button type="button" id="mic" aria-label="${isAppleTouch() ? "Chạm để nói tiếng Trung" : "Giữ để nói tiếng Trung"}" title="${isAppleTouch() ? "Chạm để bắt đầu/dừng nói" : "Giữ để nói · chạm nhanh để bật/tắt"}" ${busy ? "disabled" : ""}><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z"/></svg></button>
+          <input id="free" placeholder="${isAppleTouch() ? "中 / Việt / English · hoặc mic…" : "Nói tiếng Trung, Việt hoặc Anh…"}" ${busy ? "disabled" : ""}>
+          <button type="button" id="mic" aria-label="Mic" title="Mic" ${busy ? "disabled" : ""}><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z"/></svg></button>
           <button type="button" id="say" ${busy ? "disabled" : ""}>说</button>
         </div>
-        ${isAppleTouch() ? `<p class="voicehint">iPhone: chạm mic để nói · hoặc chạm ô chữ rồi dùng mic trên bàn phím</p>` : ""}
-        <div class="rowbtns">
-          <button type="button" class="ghost" id="leave">先走了</button>
-        </div>`;
+        ${isAppleTouch() ? `<p class="voicehint">iPhone: chạm mic, hoặc mic bàn phím rồi bấm 说</p>` : ""}`;
+      const logEl = box.querySelector("#chatlog");
+      if (logEl) logEl.scrollTop = logEl.scrollHeight;
       box.querySelectorAll("[data-i]").forEach((btn) => btn.addEventListener("click", () => pick(npc, Number(btn.dataset.i))));
       box.querySelectorAll("[data-q]").forEach((btn) => btn.addEventListener("click", () => acceptQuest(btn.dataset.q)));
+      box.querySelectorAll(".hear-one").forEach((btn) => btn.addEventListener("click", () => speak(btn.dataset.zh, true)));
       box.querySelector("#say").addEventListener("click", () => sendFree(npc));
+      box.querySelector("#btnVocab").addEventListener("click", () => startVocabReview(npc));
       const micBtn = box.querySelector("#mic");
       if (isAppleTouch()) {
         micBtn.addEventListener("click", (e) => {
@@ -1308,7 +1394,6 @@ ${styleRule}`;
         if (e.key === "Enter") { e.preventDefault(); sendFree(npc); }
       });
       box.querySelector("#leave").addEventListener("click", closeTalk);
-      box.querySelector("#hear").addEventListener("click", () => speak(line.zh, true));
     }
     function returnOpener(npc) {
       if (npc.world === "station") {
@@ -1340,10 +1425,18 @@ ${styleRule}`;
     }
     async function openTalk(npc) {
       if (dist(player, npc) > 74) { toast("走近一点"); return; }
+      closeOverlays("talk");
       talking = npc.id;
       said = null;
       note = "";
-      current = await ensurePinyin((npc.history && npc.history.length > 0) ? returnOpener(npc) : npc.opener);
+      const opener = await ensurePinyin((npc.history && npc.history.length > 0) ? returnOpener(npc) : npc.opener);
+      current = opener;
+      if (!npc.uiLog) npc.uiLog = [];
+      if (!npc.uiLog.length) pushUi(npc, "assistant", opener);
+      else {
+        const last = npc.uiLog[npc.uiLog.length - 1];
+        if (!(last && last.role === "assistant" && last.zh === opener.zh)) pushUi(npc, "assistant", opener);
+      }
       srsExpose(current && current.zh);
       renderTalk();
     }
@@ -1363,11 +1456,14 @@ ${styleRule}`;
       note = "";
       addItem(c.item);
       srsExpose(c.reply.zh);
+      questEvent("chat");
       questEvent("chat_npc", { npc: npc.id });
       appendTrainLog(npc, c.say.zh, c.reply.zh);
       npc.history.push({ role: "user", content: c.say.zh });
       npc.history.push({ role: "assistant", content: c.reply.zh });
       if (npc.history.length > 16) npc.history.splice(0, npc.history.length - 16);
+      pushUi(npc, "user", c.say);
+      pushUi(npc, "assistant", current);
       saveNpcMemory();
       renderTalk();
       speak(c.reply.zh);
@@ -1574,9 +1670,10 @@ ${styleRule}`;
       }
       srsGrade(text);
       said = { zh: text };
-      if (presetText == null) input.value = "";
+      if (presetText == null && input) input.value = "";
+      pushUi(npc, "user", { zh: text, py: "", vi: "" });
       busy = true;
-      note = "摊主在想……";
+      note = "在想……";
       current = L("……", "", "");
       renderTalk();
       let ans;
@@ -1587,11 +1684,10 @@ ${styleRule}`;
         if (!ans.note) ans.note = "网上没连上，先用现成的话。";
       }
       if (ans.line && ans.line.zh) ans.line = await ensurePinyin(ans.line);
-      // Moi nguon tra loi (LLM / fallback / localReply) deu ghi vao history
-      // de NPC nho ngu canh — truoc day fallback khong ghi nen de lac de.
       npc.history.push({ role: "user", content: text });
       npc.history.push({ role: "assistant", content: ans.line.zh });
       if (npc.history.length > 16) npc.history.splice(0, npc.history.length - 16);
+      pushUi(npc, "assistant", ans.line);
       saveNpcMemory();
       busy = false;
       current = ans.line;
@@ -1624,8 +1720,11 @@ ${styleRule}`;
 
     document.getElementById("btnSet").addEventListener("click", () => {
       const menu = document.getElementById("menu");
-      menu.hidden = !menu.hidden;
-      if (!menu.hidden) document.getElementById("showVi").checked = settings.showVi;
+      if (!menu.hidden) { menu.hidden = true; return; }
+      closeOverlays("menu");
+      menu.hidden = false;
+      document.getElementById("showVi").checked = settings.showVi;
+      document.getElementById("hskLevel").value = String(hskLevel());
     });
     document.getElementById("closeSet").addEventListener("click", () => { document.getElementById("menu").hidden = true; });
     document.getElementById("saveSet").addEventListener("click", saveSettings);
@@ -1688,8 +1787,10 @@ ${styleRule}`;
     });
     document.getElementById("btnQuest").addEventListener("click", () => {
       const box = document.getElementById("questPanel");
-      box.hidden = !box.hidden;
-      if (!box.hidden) renderQuests();
+      if (!box.hidden) { box.hidden = true; return; }
+      closeOverlays("quest");
+      box.hidden = false;
+      renderQuests();
     });
     document.getElementById("questClose").addEventListener("click", () => {
       document.getElementById("questPanel").hidden = true;
@@ -1700,6 +1801,7 @@ ${styleRule}`;
         box.hidden = true;
         return;
       }
+      closeOverlays("chat");
       let target = activeChat;
       if (target === CHAT_ALL && unreadPublic === 0) {
         let bestPeer = null, bestAt = 0;

@@ -55,7 +55,16 @@
       <div id="toast" hidden></div>
       <div id="menu" hidden>
         <h3>设置</h3>
+        <label>Mức HSK
+          <select id="hskLevel">
+            <option value="1">HSK 1 · mới bắt đầu</option>
+            <option value="2">HSK 2</option>
+            <option value="3">HSK 3</option>
+            <option value="4">HSK 4</option>
+          </select>
+        </label>
         <label><input type="checkbox" id="showVi"> Hiện nghĩa tiếng Việt</label>
+        <p class="note">Đổi HSK sẽ đổi độ khó lời NPC và nhiệm vụ trong ngày.</p>
         <button type="button" id="saveSet">保存 / Lưu</button>
         <button type="button" class="ghost" id="closeSet">关闭</button>
       </div>
