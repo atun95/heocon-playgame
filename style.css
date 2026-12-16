@@ -228,6 +228,7 @@
     #menu input[type="checkbox"] { width: auto; margin: 0; padding: 0; accent-color: #6b4423; }
     #menu input:not([type="checkbox"]), #menu select { width: 100%; margin: 6px 0; padding: 8px; border: 3px solid var(--ink); border-radius: 10px; font: inherit; box-sizing: border-box; background: #fff; color: var(--ink); }
     #menu .note { font-size: 13px; color: #6b5344; margin: 8px 0; }
+    #talk .note { font-size: 13px; color: #8a6a45; font-weight: 700; margin: 4px 0 0; min-height: 1.2em; }
     #gate, #editor {
       position: fixed; inset: 0; z-index: 40;
       background: rgba(22, 48, 28, 0.45);
@@ -258,11 +259,11 @@
     #gate .err { color: #9f1239; font-size: 14px; min-height: 1.2em; }
     [hidden] { display: none !important; }
     @media (max-width: 700px) {
-      body { padding: 4px 4px 58px; }
+      body { padding: 4px; }
       #app {
         border-width: 4px; border-radius: 16px; padding: 6px;
-        height: calc(100dvh - 66px);
-        max-height: calc(100dvh - 66px);
+        height: 100dvh;
+        max-height: 100dvh;
       }
       .zh { font-size: 18px; }
       canvas { object-fit: fill; }

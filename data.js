@@ -395,7 +395,7 @@
         goods: [],
         opener: L("鱼看着还活。", "Yú kànzhe hái huó.", "Cá trông còn sống."),
         choices: [
-          { say: L("您好。", "Nín hǎo.", "Chào chú."), reply: L("你好。我看看鱼，晚上红烧。", "Nǐ hǎo. Wǒ kànkan yú, wǎnshang hóngshāo.", "Chào. Tôi xem cá, tối kho.") },
+          { say: L("您好。", "Nín hǎo.", "Chào chú."), reply: L("你好。我看看鱼，晚上做鱼吃。", "Nǐ hǎo. Wǒ kànkan yú, wǎnshang zuò yú chī.", "Chào. Tôi xem cá, tối nấu cá ăn.") },
           { say: L("鱼新鲜吗？", "Yú xīnxiān ma?", "Cá tươi không?"), reply: L("眼睛亮，鳃还红，可以买。", "Yǎnjing liàng, sāi hái hóng, kěyǐ mǎi.", "Mắt sáng, mang còn đỏ, mua được.") },
           { say: L("多少钱？", "Duōshao qián?", "Bao nhiêu?"), reply: L("鱼十五一斤。虾更贵，二十五。", "Yú shíwǔ yì jīn. Xiā gèng guì, èrshíwǔ.", "Cá mười lăm một cân. Tôm đắt hơn, hai mươi lăm.") }
         ],
@@ -404,7 +404,7 @@
         price: L("鱼十五，虾二十五，都是一斤。", "Yú shíwǔ, xiā èrshíwǔ, dōu shì yì jīn.", "Cá mười lăm, tôm hai mươi lăm, đều một cân."),
         fresh: L("要看眼睛和鳃，别只看颜色。", "Yào kàn yǎnjing hé sāi, bié zhǐ kàn yánsè.", "Phải nhìn mắt và mang, đừng chỉ nhìn màu."),
         haggle: L("鲜鱼不好砍价，差一两块就算了。", "Xiān yú bù hǎo kǎnjià, chà yì liǎng kuài jiù suàn le.", "Cá tươi khó mặc cả, chênh một hai đồng thì thôi."),
-        menu: L("红烧还是清蒸？我一般红烧。", "Hóngshāo háishi qīngzhēng? Wǒ yìbān hóngshāo.", "Kho hay hấp? Tôi thường kho."),
+        menu: L("烧着吃还是蒸着吃？我一般烧着吃。", "Shāo zhe chī háishi zhēng zhe chī? Wǒ yìbān shāo zhe chī.", "Kho ăn hay hấp ăn? Tôi thường kho."),
         dunno: [
           L("菜和肉我不太懂。鱼我倒是常买。", "Cài hé ròu wǒ bú tài dǒng. Yú wǒ dàoshì cháng mǎi.", "Rau với thịt tôi không rành. Cá thì tôi hay mua.")
         ],
@@ -432,7 +432,7 @@
         fresh: L("票是今天的，有效。", "Piào shì jīntiān de, yǒuxiào.", "Vé là của hôm nay, còn hiệu lực."),
         haggle: L("票价是定的，不能少。", "Piàojià shì dìng de, bù néng shǎo.", "Giá vé là cố định, không bớt được."),
         menu: L("硬座、硬卧，你要哪种？", "Yìngzuò, yìngwò, nǐ yào nǎ zhǒng?", "Ngồi cứng, nằm cứng, cậu lấy loại nào?"),
-        when: L("车次我记不全，看大屏幕或问检票员。", "Chēcì wǒ jì bu quán, kàn dà píngmù huò wèn jiǎnpiào yuán.", "Tôi không nhớ hết giờ tàu, xem màn hình lớn hoặc hỏi nhân viên soát vé."),
+        when: L("几点的车我记不全，看大屏幕或问工作人员。", "Jǐ diǎn de chē wǒ jì bu quán, kàn dà píngmù huò wèn gōngzuò rényuán.", "Tôi không nhớ hết mấy giờ có tàu, xem màn hình lớn hoặc hỏi nhân viên."),
         dunno: [
           L("这个我不知道，问站务员吧。", "Zhège wǒ bù zhīdào, wèn zhànwùyuán ba.", "Cái này tôi không biết, hỏi nhân viên ga đi."),
           L("车次表在那边电子屏，你自己看。", "Chēcì biǎo zài nàbiān diànzǐ píng, nǐ zìjǐ kàn.", "Bảng giờ tàu ở màn hình điện tử kia, cậu tự xem.")
@@ -461,7 +461,7 @@
         menu: L("水、面包、饼干，你要哪个？", "Shuǐ, miànbāo, bǐnggān, nǐ yào nǎge?", "Nước, bánh mì, bánh quy, lấy món nào?"),
         dunno: [
           L("这个我不清楚，我就管货架。", "Zhège wǒ bù qīngchu, wǒ jiù guǎn huòjià.", "Cái này tôi không rõ, tôi chỉ trông kệ hàng."),
-          L("你问检票口吧，我卖零食的。", "Nǐ wèn jiǎnpiào kǒu ba, wǒ mài língshí de.", "Cậu hỏi cổng soát vé đi, tôi bán đồ ăn vặt.")
+          L("你去看票的地方问吧，我卖吃的。", "Nǐ qù kàn piào de dìfang wèn ba, wǒ mài chī de.", "Cậu ra chỗ xem vé hỏi đi, tôi bán đồ ăn.")
         ],
         topic: ["水", "面包", "饼干", "块", "买", "吃", "饿"]
       },
@@ -899,7 +899,7 @@
         price: L("汉语教程四十五，口语三十二，词典二十八，本子三块。", "Hànyǔ jiàochéng sìshíwǔ, kǒuyǔ sānshí'èr, cídiǎn èrshíbā, běnzi sān kuài.", "Giáo trình bốn mươi lăm, khẩu ngữ ba mươi hai, từ điển hai mươi tám, vở ba đồng."),
         fresh: L("书都是新的，没拆封。", "Shū dōu shì xīn de, méi chāifēng.", "Sách đều mới, chưa bóc seal."),
         haggle: L("学生价已经便宜啦，不能再少。", "Xuéshēng jià yǐjīng piányi la, bù néng zài shǎo.", "Giá sinh viên đã rẻ rồi, không bớt thêm được."),
-        menu: L("汉语教程第一册、第二册、汉语口语、汉语词典、笔记本，你要哪个？", "Hànyǔ jiàochéng dì yī cè, dì èr cè, Hànyǔ kǒuyǔ, Hànyǔ cídiǎn, bǐjìběn, nǐ yào nǎge?", "Giáo trình quyển 1, quyển 2, khẩu ngữ, từ điển, vở, lấy món nào?"),
+        menu: L("汉语书第一本、第二本，还有口语书、词典、本子，你要哪个？", "Hànyǔ shū dì yī běn, dì èr běn, hái yǒu kǒuyǔ shū, cídiǎn, běnzi, nǐ yào nǎge?", "Sách Hán ngữ quyển 1, quyển 2, thêm sách nói, từ điển, vở, lấy cái nào?"),
         when: L("书店早上八点开门，晚上九点关门。", "Shūdiàn zǎoshang bā diǎn kāimén, wǎnshang jiǔ diǎn guānmén.", "Nhà sách mở tám giờ sáng, đóng chín giờ tối."),
         dunno: [
           L("这个我不清楚，我就卖书。", "Zhège wǒ bù qīngchu, wǒ jiù mài shū.", "Cái này tôi không rõ, tôi chỉ bán sách."),
@@ -1083,7 +1083,7 @@
       porter: { age: L("我三十。", "Wǒ sānshí.", "Tôi ba mươi."), like: L("我喜欢力气活。", "Wǒ xǐhuan lìqi huó.", "Tôi thích việc nặng."), busy: L("我在搬行李呢。", "Wǒ zài bān xíngli ne.", "Tôi đang khuân hành lý.") },
       rain: { age: L("我十七。", "Wǒ shíqī.", "Tôi mười bảy."), like: L("我喜欢考试。", "Wǒ xǐhuan kǎoshì.", "Tôi thích thi cử."), family: L("我跟姐姐住。", "Wǒ gēn jiějie zhù.", "Tôi ở với chị."), busy: L("我在等车呢。", "Wǒ zài děng chē ne.", "Tôi đang chờ tàu.") },
       chen: { age: L("我六十五。", "Wǒ liùshíwǔ.", "Tôi sáu mươi lăm."), family: L("儿子在广州，我想他。", "Érzi zài Guǎngzhōu, wǒ xiǎng tā.", "Con trai ở Quảng Châu, tôi nhớ nó."), like: L("我喜欢慢慢走。", "Wǒ xǐhuan mànmàn zǒu.", "Tôi thích đi chậm."), busy: L("我在等火车呢。", "Wǒ zài děng huǒchē ne.", "Tôi đang chờ tàu.") },
-      wang: { age: L("我五十八。", "Wǒ wǔshíbā.", "Tôi năm mươi tám."), like: L("我喜欢吃零食。", "Wǒ xǐhuan chī língshí.", "Tôi thích ăn vặt."), busy: L("我在候车呢。", "Wǒ zài hòuchē ne.", "Tôi đang chờ tàu.") },
+      wang: { age: L("我五十八。", "Wǒ wǔshíbā.", "Tôi năm mươi tám."), like: L("我喜欢吃零食。", "Wǒ xǐhuan chī língshí.", "Tôi thích ăn vặt."), busy: L("我在等车呢。", "Wǒ zài děng chē ne.", "Tôi đang đợi tàu.") },
       teacher: { age: L("我三十二。", "Wǒ sānshí'èr.", "Tôi ba mươi hai."), like: L("我喜欢学生。", "Wǒ xǐhuan xuéshēng.", "Tôi thích học sinh."), from: "湖南", family: L("我结婚了，老公也是老师。", "Wǒ jiéhūn le, lǎogōng yě shì lǎoshī.", "Tôi kết hôn rồi, chồng cũng là giáo viên."), busy: L("我在上课呢。", "Wǒ zài shàngkè ne.", "Tôi đang lên lớp.") },
       store: { age: L("我四十二。", "Wǒ sìshí'èr.", "Tôi bốn mươi hai."), like: L("我喜欢卖文具。", "Wǒ xǐhuan mài wénjù.", "Tôi thích bán văn phòng phẩm."), busy: L("我在看店呢。", "Wǒ zài kàn diàn ne.", "Tôi đang trông tiệm.") },
       canteen: { age: L("我四十五。", "Wǒ sìshíwǔ.", "Tôi bốn mươi lăm."), like: L("我喜欢做饭。", "Wǒ xǐhuan zuò fàn.", "Tôi thích nấu cơm."), busy: L("我在打饭呢。", "Wǒ zài dǎ fàn ne.", "Tôi đang múc cơm.") },
@@ -1117,11 +1117,11 @@
       tix:     ["火车站·售票处", "quầy vé ga tàu"],
       kiosk:   ["火车站·小卖部", "tạp hóa ga tàu"],
       noodle:  ["火车站·面摊", "quầy mì ga tàu"],
-      porter:  ["火车站候车厅", "sảnh chờ ga tàu"],
-      rain:    ["火车站候车厅", "sảnh chờ ga tàu"],
-      chen:    ["火车站候车厅", "sảnh chờ ga tàu"],
-      wang:    ["火车站候车厅", "sảnh chờ ga tàu"],
-      fang2:   ["火车站候车厅", "sảnh chờ ga tàu"],
+      porter:  ["火车站等车的地方", "chỗ đợi tàu ở ga"],
+      rain:    ["火车站等车的地方", "chỗ đợi tàu ở ga"],
+      chen:    ["火车站等车的地方", "chỗ đợi tàu ở ga"],
+      wang:    ["火车站等车的地方", "chỗ đợi tàu ở ga"],
+      fang2:   ["火车站等车的地方", "chỗ đợi tàu ở ga"],
       teacher: ["学校·教学楼前", "trước tòa nhà trường"],
       store:   ["学校·小卖部", "tạp hóa trường"],
       canteen: ["学校·食堂窗口", "căng tin trường"],

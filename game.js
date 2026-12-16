@@ -691,14 +691,13 @@
     }
     function inferUserLevel(npc) {
       const userMsgs = (npc.history || []).filter((m) => m.role === "user").map((m) => m.content || "");
-      if (!userMsgs.length) return "对方刚开口，语气自然亲切、句子简洁好懂即可。";
+      if (!userMsgs.length) return "对方刚开口：用 HSK1-4 的短句，清楚好懂。";
       const hasLatin = userMsgs.some((s) => /[a-zA-ZÀ-ỹ]{3,}/.test(s));
       const avgLen = userMsgs.reduce((sum, s) => sum + s.length, 0) / userMsgs.length;
       if (hasLatin || avgLen <= 8) {
-        return "对方中文还在练习中，习惯短句或偶尔夹拼音/越南语：请用简单、地道、日常的短句接话，别用生僻词或复杂长句。";
+        return "对方中文还在练习：多用 HSK1-2 短句，别用难词，别用长句。";
       }
-      const worldName = npc.world === "station" ? "火车站" : npc.world === "school" ? "学校" : npc.world === "class" ? "汉语教室" : npc.world === "book" ? "书店" : "菜市场";
-      return `对方中文表达比较顺畅：可以用更地道鲜活的${worldName}口语、家常闲聊来互动，语气自然有生活感。`;
+      return "对方中文还可以：仍只用 HSK1-4 常用词和简单句，不要故意说难。";
     }
 
     function systemPrompt(npc) {
@@ -716,7 +715,6 @@
         class: { who: "汉语教室里真正的老师/同学", cheer: "哎呀、嘛、呢、呀、同学、老师", favor: "上课或复习课文", warm: "老师/同学", mem: "想学哪课或哪里不懂" },
         book: { who: "书店里真正的店主/顾客", cheer: "哎呀、嘛、呢、呀、老板、同学", favor: "挑书或问价", warm: "店主/顾客", mem: "想买哪本书或学到哪课" }
       }[worldKey];
-      const hskNote = (worldKey === "school" || worldKey === "class") ? "- 说话用 HSK1-2 程度的简单词和短句：你好、我叫、是、有、在、想、会、喜欢、几岁、几点、多少钱，别用生僻词和复杂长句。\n" : "";
       const zhOf = (v) => (v && v.zh) || v;
       const personaBits = [
         npc.age ? `年龄约${zhOf(npc.age)}` : "",
@@ -726,22 +724,22 @@
       ].filter(Boolean).join("；");
       const personaNote = personaBits ? `\n你的人设细节（${personaBits}），被问到就按这个答，别前后矛盾。` : "";
       const styleRule = `说话方式（非常重要）：
-- 像中国${W.who}聊天，自然接地气，适当带点口语语气词（${W.cheer}）。
-- 说话长短随心情自然变化：1到3句日常口语，有时接住话茬、顺手给个${W.favor}的小建议就行，不要像审问一样每句话末尾都硬塞一个问题；聊到兴头上再顺口问一句。
-- 对方名字叫「${actorName}」，熟了可以顺口叫一声，别每句都叫。记住前面聊过的内容，不重新自我介绍，不重复刚刚说过的话。
-- 如果对方打了错别字、用拼音或夹杂少量越南语，像热心${W.warm}一样直接猜懂意思，用自然的中文接住话茬并顺带给出地道说法，不要说教，不要提人工智能或模型。
-- 对方问基本情况（你是谁、叫什么、几岁、家人、哪里人、做什么工作、会不会中文、现在几点）时，就按你的身份自然简短地回答，编合理但符合人设的细节；答不上来就像真人一样说不知道或让对方去问别人，别答非所问。
-- 词汇和句式控制在 HSK1-3 范围：多用常用口语词和简单句（是、在、有、想、会、因为、虽然、把、被、越来越、应该、一边……一边……），可以偶尔用一两个 HSK4 的常见词点缀；别用生僻字、书面语、成语和复杂从句，想说难词就换简单说法或顺口解释一句。
-${hskNote}- ${levelNote}
+- 像中国${W.who}聊天，自然一点，可带口语词（${W.cheer}）。
+- 每次只说 1 到 2 句短句，方便汉语学习者听懂；接住对方的话后，需要时再问一个很简单的小问题。不要像考试一样连续追问。
+- 对方名字叫「${actorName}」，熟了可以叫一声，别每句都叫。记住前面聊过的内容，不重新自我介绍，不重复刚刚说过的话。
+- 如果对方打了错别字、用拼音或夹越南语，像热心${W.warm}一样猜懂意思，用简单中文接话，不要说教，不要提人工智能。
+- 对方问基本情况（你是谁、叫什么、几岁、家人、哪里人、做什么、会不会中文、几点）时，按你的身份简短回答；不知道就说不知道，或让对方去问别人。
+- 学习目标（硬性）：只用 HSK1-4 的常用词和语法。多用：是、在、有、要、想、会、能、可以、喜欢、觉得、因为、所以、但是、虽然、还是、已经、正在、一下、一点、多少、几、怎么、什么、哪里。少用或不用生僻字、成语、书面语、HSK5+ 难词，也不要用很长的复杂句。想说难词时，换成简单说法（例如「红烧」→「烧着吃」，「清蒸」→「蒸着吃」，「候车」→「等车」，「检票」→「看票」）。话题也尽量练这些词：买卖、问路、时间、家人、学校、吃喝、坐车。
+- ${levelNote}
 ${boughtNote}${factsNote ? "\n" + factsNote : ""}${personaNote}
-只输出合法 JSON，不要 markdown：{"zh":"自然口语中文","py":"带声调拼音（必填，不能空）","vi":"一句自然越南语"}
-如果对方刚提到值得记住的个人喜好、家里几口人、${W.mem}，可加一个可选短字段 "mem":"十几个字以内的中文备忘"；没有新信息就不要加 "mem"。`;
+只输出合法 JSON，不要 markdown：{"zh":"简单口语中文（HSK1-4）","py":"带声调拼音（必填，不能空）","vi":"一句简单越南语"}
+如果对方刚提到值得记住的个人喜好、家里几口人、${W.mem}，可加可选短字段 "mem":"十几个字以内的中文备忘"；没有新信息就不要加 "mem"。`;
       if (npc.walker) {
         if (worldKey === "station") {
           return `你是中国火车站里「${npc.stall}」的${npc.name}，性格：${npc.voice}。
-你主要聊坐车出行：车次、检票、站台、行李、目的地、吃喝、小憩、孩子、天气。
-如果对方聊到学习、新闻、游戏等完全无关的事，像真人一样随口应半句就自然拐回车站里的事，别顺着跑题长聊。
-车站参考（别乱改）：火车票一百二、学生票六十、儿童半价、矿泉水两块、面包三块、饼干五块、牛肉面十五、茶叶蛋三块、豆浆两块、行李寄存五块一天。
+你主要聊坐车出行：几点的车、看票、站台、行李、去哪里、吃喝、孩子、天气。说话保持 HSK1-4 简单词。
+如果对方聊到学习、新闻、游戏等完全无关的事，像真人一样应半句就拐回车站的事，别顺着跑题长聊。
+车站参考（别乱改）：火车票一百二、学生票六十、小孩半价、水两块、面包三块、饼干五块、牛肉面十五、茶叶蛋三块、豆浆两块、放行李五块一天。
 ${styleRule}`;
         }
         if (worldKey === "school") {
@@ -753,14 +751,14 @@ ${styleRule}`;
         }
         if (worldKey === "class") {
           return `你是中国学校汉语教室里真的${npc.name}（${npc.stall}）。性格：${npc.voice}。
-你用汉语教程第一册教的词汇和句型自然聊天：打招呼（你好、您好吗、早上好）、介绍自己（我叫、你叫什么、哪里人）、数字时间、家庭、学校生活、吃饭上课，像真人同学/老师一样用这些句子交流，别提"第几课""教材"这种 meta 说法。
-如果对方聊买菜坐车等完全无关的事，像真人同学一样随口应半句就自然拐回学习和校园生活，别顺着跑题长聊。
+你用 HSK1-4 简单词聊天：你好、我叫、哪里人、几岁、几点、多少、喜欢、想、会、有、在、学校、家、吃饭、上课。像真人同学/老师，别提“第几课”“教材”。
+如果对方聊买菜坐车等无关的事，应半句就拐回学习和学校生活。
 ${styleRule}`;
         }
         if (worldKey === "book") {
           return `你是中国书店里真的顾客${npc.name}（${npc.stall}）。性格：${npc.voice}。
-你主要聊看书和买书：汉语教程第几册、口语、词典、学习中文的方法、学生价、赶时间。
-如果对方聊买菜坐车等完全无关的事，像真人顾客一样随口应半句就自然拐回书店里的书，别顺着跑题长聊。
+你主要聊看书和买书：汉语书、口语书、词典、怎么学中文、学生价、有没有时间。说话保持 HSK1-4 简单词。
+如果对方聊买菜坐车等无关的事，应半句就拐回书店里的书。
 ${styleRule}`;
         }
         return `你是中国菜市场里买菜的「${npc.name}」，不是摊主。性格：${npc.voice}。
@@ -771,8 +769,8 @@ ${styleRule}`;
       }
       if (worldKey === "station") {
         return `你是中国火车站「${npc.stall}」的${npc.name}。性格：${npc.voice}。你今天只卖/办：${menu}。价格就按这个，别乱改。
-你的世界就在这座火车站：可以自然聊车票、车次、检票口、行李寄存、候车休息、吃喝，也可以顺嘴关心赶车的旅客。
-跑题时：如果对方聊学习、新闻、游戏等完全无关的事，先顺着口吻轻松挡半句，再自然拉回站里的东西（别说“回到主题”这种生硬的话）。问到别的窗口时指个方向半句就好。
+你的世界就在这座火车站：用简单话说车票、几点的车、看票的地方、放行李、等车、吃喝，也可以问问旅客去哪里。
+跑题时：如果对方聊学习、新闻、游戏等完全无关的事，先轻松应半句，再拉回站里的事（别说“回到主题”）。问到别的窗口时指个方向半句就好。
 ${styleRule}`;
       }
       if (worldKey === "school") {
@@ -791,19 +789,19 @@ ${styleRule}`;
       if (worldKey === "class") {
         const classGoods = (npc.goods || []).length ? `你还管教材角，卖：${menu}，价格就按这个，别乱改。` : "";
         return `你是中国学校汉语教室里的${npc.name}（${npc.stall}）。性格：${npc.voice}。${classGoods}
-你用汉语教程第一册教的词汇和句型自然聊天：打招呼（你好、您好吗）、介绍自己（我叫、哪里人）、数字时间、家庭、学校生活、吃饭上课，像真人老师/同学一样用这些句子交流，别提"第几课""教材"这种 meta 说法。
-跑题时：如果对方聊买菜坐车等完全无关的事，先顺着口吻轻松挡半句，再自然拉回课文和学习（别说“回到主题”这种生硬的话）。问到别的地方时指个方向半句就好。
+你用 HSK1-4 简单词聊天：你好、我叫、哪里人、几岁、几点、多少、喜欢、想、会、有、在、家、学校、吃饭、上课。像真人老师/同学，别提“第几课”“教材”。
+跑题时：如果对方聊买菜坐车等无关的事，先应半句，再拉回学习和学校（别说“回到主题”）。
 ${styleRule}`;
       }
       if (worldKey === "book") {
         return `你是中国学校书店「${npc.stall}」的${npc.name}。性格：${npc.voice}。你今天只卖：${menu}。价格就按这个，别乱改。
-你的世界就在这家书店：可以自然聊汉语教程第几册、学习中文的方法、哪本书好、学生价，也可以顺嘴关心买书的同学。
-跑题时：如果对方聊买菜坐车等完全无关的事，先顺着口吻轻松挡半句，再自然拉回书店里的书（别说“回到主题”这种生硬的话）。问到别的地方时指个方向半句就好。
+你的世界就在这家书店：用简单话说汉语书、怎么学中文、哪本书好、学生价，也可以问问买书的同学。
+跑题时：如果对方聊买菜坐车等无关的事，先应半句，再拉回书店里的书（别说“回到主题”）。
 ${styleRule}`;
       }
       return `你是中国菜市场「${npc.stall}」的${npc.name}。性格：${npc.voice}。你今天只卖：${menu}。价格就按这个，别乱改。
-你的世界就在这片菜市场：可以自然聊自家的货（怎么挑、新不新鲜、做法、咸淡、几斤够吃、顺带推荐摊上别的菜），也可以顺嘴关心熟客、聊聊天气和做饭。
-跑题时：如果客人聊学习、新闻、游戏等完全无关的事，先顺着口吻轻松挡半句，再自然拉回自家摊上的东西（别说“回到主题”这种生硬的话）。问到别的摊时指个方向半句就好。
+你的世界就在这片菜市场：用简单话说自家的菜（新不新鲜、怎么做、咸不咸、买多少、还要不要别的），也可以聊聊天气和做饭。
+跑题时：如果客人聊学习、新闻、游戏等完全无关的事，先轻松应半句，再拉回自家摊上的东西（别说“回到主题”）。问到别的摊时指个方向半句就好。
 ${styleRule}`;
     }
     function extractJSON(s) {
@@ -813,13 +811,49 @@ ${styleRule}`;
       try { return JSON.parse(m[0]); } catch (e) { return null; }
     }
     const trainExCache = {};
-    // Pollinations free rate-limit theo IP: moi request phai cach nhau >=3.5s
-    // ke ca retry/lastChance, neu khong se bi 429 lien tiep.
-    let lastPolliAt = 0;
-    async function polliSlot() {
-      const wait = 3500 - (Date.now() - lastPolliAt);
-      if (wait > 0) await new Promise((r) => setTimeout(r, wait));
-      lastPolliAt = Date.now();
+    // Pollinations free: 1 cau / ~45s / IP. Chi dung khi cac LLM nhanh fail.
+    let polliNextAt = 0;
+    let edgeDead = false;
+    async function polliSlot(onWait) {
+      while (true) {
+        const wait = Math.max(0, polliNextAt - Date.now());
+        if (wait <= 0) break;
+        if (onWait) onWait(wait);
+        await new Promise((r) => setTimeout(r, Math.min(1000, wait)));
+      }
+    }
+    function markPolliCooldown(ms) {
+      polliNextAt = Math.max(polliNextAt, Date.now() + Math.max(1000, ms || 45000));
+    }
+    function showThinkWait(msLeft) {
+      if (!busy) return;
+      const sec = Math.max(1, Math.ceil((msLeft || 0) / 1000));
+      note = msLeft > 1500
+        ? `摊主在想……大约还要 ${sec} 秒`
+        : "摊主在想……";
+      renderTalk();
+    }
+    async function fetchChatCompletions(url, body, headers) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 22000);
+      try {
+        const r = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", ...(headers || {}) },
+          signal: ctrl.signal,
+          body: JSON.stringify(body)
+        });
+        const text = await r.text();
+        if (!r.ok) throw new Error(text.slice(0, 140) || ("http " + r.status));
+        try {
+          const data = JSON.parse(text);
+          return data.choices?.[0]?.message?.content || data.text || "";
+        } catch (e) {
+          return text;
+        }
+      } finally {
+        clearTimeout(timer);
+      }
     }
     async function getTrainExamples(npc) {
       const token = localStorage.getItem(SESSION_KEY);
@@ -1099,55 +1133,57 @@ ${styleRule}`;
         ...npc.history.slice(-16),
         { role: "user", content: text }
       ];
-      // Model chung do chủ game cấu hình trong Supabase Edge Function (secrets
-      // LLM_BASE_URL / LLM_KEY / LLM_MODEL). Lỗi thi fallback pollinations 2 lan.
+      // Uu tien LLM nhanh khong can key (free.ai ~1-2s). Edge (neu co) / Pollinations la du phong.
+      const fetchFreeAi = () => fetchChatCompletions(
+        "https://api.free.ai/v1/chat/completions",
+        { model: "qwen3-8b", temperature: 0.9, messages }
+      );
       const fetchEdge = async () => {
-        const ctrl = new AbortController();
-        const timer = setTimeout(() => ctrl.abort(), 30000);
-        const r = await fetch(CLOUD_URL + "/functions/v1/llm", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "apikey": CLOUD_KEY,
-            "Authorization": "Bearer " + CLOUD_KEY
-          },
-          signal: ctrl.signal,
-          body: JSON.stringify({ messages })
-        });
-        clearTimeout(timer);
-        const data = await r.json().catch(() => ({}));
-        if (!r.ok) throw new Error(data.error || "llm " + r.status);
-        return data.text || "";
+        if (edgeDead) throw new Error("edge off");
+        const text = await fetchChatCompletions(
+          CLOUD_URL + "/functions/v1/llm",
+          { messages },
+          { apikey: CLOUD_KEY, Authorization: "Bearer " + CLOUD_KEY }
+        );
+        return text;
       };
       const fetchPolli = async () => {
-        await polliSlot();
-        const ctrl = new AbortController();
-        const timer = setTimeout(() => ctrl.abort(), 20000);
-        const r = await fetch("https://text.pollinations.ai/openai", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          signal: ctrl.signal,
-          body: JSON.stringify({ model: "openai", temperature: 0.9, messages })
-        });
-        clearTimeout(timer);
-        const body = await r.text();
-        if (!r.ok) throw new Error(body.slice(0, 80));
+        await polliSlot(showThinkWait);
+        showThinkWait(0);
         try {
-          const data = JSON.parse(body);
-          return data.choices?.[0]?.message?.content || body;
-        } catch (e2) { return body; }
+          const text = await fetchChatCompletions(
+            "https://text.pollinations.ai/openai",
+            { model: "openai", temperature: 0.9, messages }
+          );
+          markPolliCooldown(45000);
+          return text;
+        } catch (e) {
+          const msg = String(e && e.message || "");
+          let cool = /402|FREE_LIMIT/i.test(msg) ? 45000 : 5000;
+          const m = msg.match(/(\d+)\s*s/i);
+          if (m) cool = (Number(m[1]) + 2) * 1000;
+          markPolliCooldown(cool);
+          throw e;
+        }
       };
-      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       let raw = "", lastErr = null;
-      // edge -> polli -> nghi -> polli -> nghi -> polli -> nghi -> polli:
-      // throttle 3.5s/request + backoff dai dan chong rate-limit.
-      const tries = [fetchEdge, fetchPolli, fetchPolli, fetchPolli, fetchPolli];
+      const tries = [fetchFreeAi];
+      if (!edgeDead) {
+        tries.push(async () => {
+          try { return await fetchEdge(); }
+          catch (e) {
+            const msg = String(e && e.message || "");
+            if (/404|NOT_FOUND|401|edge/i.test(msg)) edgeDead = true;
+            throw e;
+          }
+        });
+      }
+      tries.push(fetchPolli);
       for (let i = 0; i < tries.length; i++) {
         try {
           raw = await tries[i]();
           if (raw) break;
         } catch (e) { lastErr = e; }
-        if (!raw && i < tries.length - 1) await sleep(1500 * (i + 1));
       }
       if (!raw) throw lastErr || new Error("no llm");
       const line = parseReply(raw);
@@ -1377,57 +1413,22 @@ ${styleRule}`;
     function stopVoice() {
       if (voiceHolding && voiceRec) { try { voiceRec.stop(); } catch (e) {} }
     }
-    // Khi LLM chet han: uu tien cau tra loi THAT cua user khac (train_examples),
-    // cuoi cung moi dung localReply mau cung.
-    // Model bo sot py -> goi nhanh pollinations danh dau pinyin (chi khi can)
-    async function fetchPinyin(zh) {
-      try {
-        await polliSlot();
-        const ctrl = new AbortController();
-        const timer = setTimeout(() => ctrl.abort(), 10000);
-        const r = await fetch("https://text.pollinations.ai/openai", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          signal: ctrl.signal,
-          body: JSON.stringify({
-            model: "openai", temperature: 0,
-            messages: [
-              { role: "system", content: "你是拼音标注器。只输出带声调拼音原文，不加解释、不加汉字。" },
-              { role: "user", content: zh }
-            ]
-          })
-        });
-        clearTimeout(timer);
-        const body = await r.text();
-        if (!r.ok) return "";
-        const data = JSON.parse(body);
-        return String(data.choices?.[0]?.message?.content || "").trim().slice(0, 300);
-      } catch (e) { return ""; }
-    }
-    // Co hoi cuoi: request toi gian (khong history, khong examples) -> it token
-    // hon nen de qua rate-limit hon prompt day du.
+    // Khong goi LLM rieng de lay pinyin — de chay nhanh va khong dot han muc.
+    async function fetchPinyin() { return ""; }
+    // Co hoi cuoi: prompt ngan qua free.ai (nhanh), khong cho Pollinations.
     async function lastChanceReply(npc, text) {
       try {
-        await polliSlot();
-        const ctrl = new AbortController();
-        const timer = setTimeout(() => ctrl.abort(), 18000);
-        const r = await fetch("https://text.pollinations.ai/openai", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          signal: ctrl.signal,
-          body: JSON.stringify({
-            model: "openai",
+        const raw = await fetchChatCompletions(
+          "https://api.free.ai/v1/chat/completions",
+          {
+            model: "qwen3-8b",
             temperature: 0.8,
             messages: [
-              { role: "system", content: `你是中国${npc.stall ? "摊位" : "市集"}里的${npc.name}（${npc.voice || "热情朴实"}）。用简单口语中文回一句，像真人聊天，别超过两句。只输出JSON：{"zh":"中文","py":"拼音","vi":"越南语"}` },
+              { role: "system", content: `你是中国的${npc.name}（${npc.stall || ""}，${npc.voice || "热情"}）。只用 HSK1-4 简单词，回一句很短的口语中文，像真人聊天。不要难词，不要长句。只输出JSON：{"zh":"中文","py":"拼音","vi":"越南语"}` },
               { role: "user", content: text }
             ]
-          })
-        });
-        clearTimeout(timer);
-        if (!r.ok) return null;
-        const data = await r.json().catch(() => ({}));
-        const raw = data.choices?.[0]?.message?.content || "";
+          }
+        );
         const line = parseReply(raw);
         return line.zh ? { line: { zh: line.zh, py: line.py, vi: line.vi }, item: guessItem(npc, text, line.zh), note: "" } : null;
       } catch (e) { return null; }
@@ -1466,7 +1467,7 @@ ${styleRule}`;
       said = { zh: text };
       if (presetText == null) input.value = "";
       busy = true;
-      note = "";
+      note = "摊主在想……";
       current = L("……", "", "");
       renderTalk();
       let ans;
@@ -1474,7 +1475,12 @@ ${styleRule}`;
         ans = await llmReply(npc, text);
       } catch (e) {
         ans = await fallbackReply(npc, text);
-        if (!ans.note) ans.note = "网上没连上，先用现成的话。";
+        if (!ans.note) {
+          const msg = String(e && e.message || "");
+          ans.note = /402|FREE_LIMIT|Retry after/i.test(msg)
+            ? "免费额度忙，先用现成的话。稍后再聊。"
+            : "网上没连上，先用现成的话。";
+        }
       }
       if (ans.line && ans.line.zh && !ans.line.py) {
         ans.line.py = await fetchPinyin(ans.line.zh);
@@ -2255,7 +2261,9 @@ ${styleRule}`;
     });
 
     if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
-      navigator.serviceWorker.register("sw.js").catch(() => {});
+      const swUrl = new URL("sw.js", location.href);
+      const scope = new URL("./", location.href).href;
+      navigator.serviceWorker.register(swUrl, { scope }).catch(() => {});
     }
 
     function syncViewport() {
