@@ -625,12 +625,27 @@
           const sNew = {
             s: Math.min(5, Math.max(0, Number(sv.s) || 0)),
             due: Number(sv.due) || 0,
-            tries: Math.min(9, Math.max(0, Number(sv.tries) || 0))
+            tries: Math.min(9, Math.max(0, Number(sv.tries) || 0)),
+            py: sv.py ? String(sv.py).slice(0, 80) : undefined,
+            vi: sv.vi ? String(sv.vi).slice(0, 80) : undefined,
+            en: sv.en ? String(sv.en).slice(0, 80) : undefined,
+            keys: Array.isArray(sv.keys) ? sv.keys.slice(0, 12) : undefined,
+            npcs: sv.npcs && typeof sv.npcs === "object" ? sv.npcs : undefined,
+            seenAt: Number(sv.seenAt) || undefined
           };
           const lv = local[zh];
           if (!lv || sNew.s > (lv.s || 0) || (sNew.s === (lv.s || 0) && sNew.due < (lv.due || Infinity))) {
-            local[zh] = sNew;
+            local[zh] = Object.assign({}, lv || {}, sNew);
             changed = true;
+          } else if (lv) {
+            if (!lv.vi && sNew.vi) { lv.vi = sNew.vi; changed = true; }
+            if (!lv.py && sNew.py) { lv.py = sNew.py; changed = true; }
+            if (sNew.npcs) {
+              if (!lv.npcs) lv.npcs = {};
+              Object.keys(sNew.npcs).forEach((id) => {
+                if (!lv.npcs[id]) { lv.npcs[id] = true; changed = true; }
+              });
+            }
           }
         });
         if (changed) srsSave();
@@ -944,11 +959,10 @@ ${styleRule}`;
         .slice(0, n)
         .map((x) => x.e);
     }
-    // Spaced Repetition (SRS): on tu vung theo lich — thay Anki.
-    // Tu vung = goods zh cua NPC; NPC tu nhien hoi tu den han trong prompt.
+    // SRS: NPC ghi nho tu xuat hien trong hoi thoai, roi 复习 hoi lai cac tu do.
     const SRS_INT = [1, 3, 7, 16, 35]; // ngay on lai theo stage 0..4
     let srsData = null, srsDataKey = "", srsVocab = null, pendingSrs = [];
-    let vocabMode = null; // { word, gloss, lastOk } khi hoc vien bam 复习
+    let vocabMode = null; // { word, gloss, lastOk, npcId }
     function srsKey() { return "cho-srs-v1:" + (myAccountKey() || "guest"); }
     function srsLoad() {
       const k = srsKey();
@@ -960,53 +974,150 @@ ${styleRule}`;
     function srsSave() {
       try { localStorage.setItem(srsKey(), JSON.stringify(srsData || {})); } catch (e) {}
     }
-    function srsWords() {
+    function srsCatalog() {
       const seen = new Set();
       const out = [];
       const add = (g) => {
         if (g && g.zh && !seen.has(g.zh)) { seen.add(g.zh); out.push(g); }
       };
       allNpcs().forEach((n) => (n.goods || []).forEach(add));
-      const bank = (typeof HSK_WORDS !== "undefined" && HSK_WORDS[hskLevel()]) || [];
-      bank.forEach(add);
+      if (typeof HSK_WORDS !== "undefined") {
+        [1, 2, 3, 4].forEach((lvl) => (HSK_WORDS[lvl] || []).forEach(add));
+      }
       srsVocab = out;
       return srsVocab;
     }
-    // NPC vua noi chua tu moi -> dua vao danh sach on (stage 0, on sau 1 ngay)
-    function srsExpose(replyZh) {
-      if (!replyZh) return;
+    function srsWords() { return srsCatalog(); }
+    function srsLookup(zh) {
+      return srsCatalog().find((g) => g.zh === zh) || null;
+    }
+    function srsMetaFor(zh, base, npc) {
+      const hit = srsLookup(zh) || {};
+      const src = Object.assign({}, hit, base || {});
+      let vi = (src.vi && src.vi !== zh) ? String(src.vi) : "";
+      let en = (src.en && src.en !== zh) ? String(src.en) : "";
+      if (!vi && !en) {
+        const clue = vocabClue({ zh, vi: "", en: "", py: src.py || "" });
+        if (clue && clue !== zh) {
+          if (/[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i.test(clue)) vi = clue;
+          else en = clue;
+        }
+      }
+      const py = String(src.py || fetchPinyin(zh) || "").trim();
+      const keys = Array.isArray(src.keys) && src.keys.length ? src.keys.slice() : [zh];
+      if (py) {
+        const bare = py.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, "");
+        if (bare && !keys.includes(bare)) keys.push(bare);
+        if (!keys.includes(py)) keys.push(py);
+      }
+      return { zh, py, vi, en, keys, npcId: npc && npc.id ? npc.id : "" };
+    }
+    // Tu trong loi NPC/user -> ghi nho, san sang on ngay (due = now).
+    function srsRemember(zh, base, npc) {
+      if (!zh || zh.length > 12) return false;
       const data = srsLoad();
+      const meta = srsMetaFor(zh, base, npc);
+      const prev = data[zh];
+      if (!prev) {
+        data[zh] = {
+          s: 0,
+          due: Date.now(),
+          tries: 0,
+          py: meta.py,
+          vi: meta.vi,
+          en: meta.en,
+          keys: meta.keys,
+          npcs: meta.npcId ? { [meta.npcId]: true } : {},
+          seenAt: Date.now()
+        };
+        srsSave();
+        return true;
+      }
       let changed = false;
-      srsWords().forEach((g) => {
-        if (!replyZh.includes(g.zh) || data[g.zh]) return;
-        data[g.zh] = { s: 0, due: Date.now() + SRS_INT[0] * 86400000, tries: 0 };
-        changed = true;
+      if (!prev.py && meta.py) { prev.py = meta.py; changed = true; }
+      if (!prev.vi && meta.vi) { prev.vi = meta.vi; changed = true; }
+      if (!prev.en && meta.en) { prev.en = meta.en; changed = true; }
+      if (!Array.isArray(prev.keys)) prev.keys = [zh];
+      meta.keys.forEach((k) => {
+        if (k && !prev.keys.includes(k)) { prev.keys.push(k); changed = true; }
       });
+      if (!prev.npcs || typeof prev.npcs !== "object") prev.npcs = {};
+      if (meta.npcId && !prev.npcs[meta.npcId]) { prev.npcs[meta.npcId] = true; changed = true; }
       if (changed) srsSave();
+      return changed;
+    }
+    function srsCandidatesForNpc(npc) {
+      const list = [];
+      (npc && npc.goods ? npc.goods : []).forEach((g) => list.push(g));
+      const bank = (typeof HSK_WORDS !== "undefined" && HSK_WORDS[hskLevel()]) || [];
+      bank.forEach((g) => list.push(g));
+      list.sort((a, b) => String(b.zh || "").length - String(a.zh || "").length);
+      return list;
+    }
+    function srsExpose(replyZh, npc) {
+      if (!replyZh) return;
+      const text = String(replyZh);
+      let changed = false;
+      srsCandidatesForNpc(npc).forEach((g) => {
+        if (!g || !g.zh || !text.includes(g.zh)) return;
+        if (srsRemember(g.zh, g, npc)) changed = true;
+      });
+      return changed;
+    }
+    function srsEntryToWord(zh, e) {
+      const hit = srsLookup(zh) || {};
+      return {
+        zh,
+        py: e.py || hit.py || fetchPinyin(zh) || "",
+        vi: e.vi || hit.vi || "",
+        en: e.en || hit.en || "",
+        keys: Array.isArray(e.keys) && e.keys.length ? e.keys : (hit.keys || [zh])
+      };
+    }
+    // Cac tu NPC da ghi nho (uu tien dung NPC dang noi).
+    function srsLearnedWords(npcId, n) {
+      const data = srsLoad();
+      const now = Date.now();
+      const rows = Object.keys(data)
+        .filter((zh) => data[zh] && typeof data[zh] === "object" && zh.length <= 12)
+        .map((zh) => {
+          const e = data[zh];
+          const npcs = e.npcs && typeof e.npcs === "object" ? e.npcs : {};
+          const mine = !!(npcId && npcs[npcId]);
+          return {
+            word: srsEntryToWord(zh, e),
+            due: Number(e.due) || 0,
+            s: Number(e.s) || 0,
+            seenAt: Number(e.seenAt) || 0,
+            mine,
+            overdue: (Number(e.due) || 0) <= now
+          };
+        });
+      rows.sort((a, b) => {
+        if (a.mine !== b.mine) return a.mine ? -1 : 1;
+        if (a.overdue !== b.overdue) return a.overdue ? -1 : 1;
+        if (a.due !== b.due) return a.due - b.due;
+        return b.seenAt - a.seenAt;
+      });
+      const lim = n == null ? rows.length : n;
+      return rows.slice(0, lim).map((r) => r.word);
     }
     function srsDueWords(n) {
-      const data = srsLoad();
-      const byZh = new Map(srsWords().map((g) => [g.zh, g]));
-      const now = Date.now();
-      return Object.keys(data)
-        .filter((zh) => data[zh] && data[zh].due <= now && byZh.has(zh))
-        .sort((a, b) => data[a].due - data[b].due)
-        .slice(0, n)
-        .map((zh) => {
-          const g = byZh.get(zh) || {};
-          return { ...g, zh, keys: g.keys || [zh] };
-        });
+      return srsLearnedWords(null, n).filter((w) => {
+        const e = srsLoad()[w.zh];
+        return e && Number(e.due) <= Date.now();
+      });
     }
-    // Cham cau tra loi cua user cho tu NPC vua hoi
     function srsGrade(text) {
       if (!pendingSrs.length) return 0;
       const data = srsLoad();
       let changed = false, okCount = 0;
       pendingSrs.forEach((w) => {
-        if (!data[w.zh]) data[w.zh] = { s: 0, due: Date.now(), tries: 0 };
+        if (!data[w.zh]) data[w.zh] = { s: 0, due: Date.now(), tries: 0, npcs: {} };
         const e = data[w.zh];
         if (!e) return;
-        if (has(text, [w.zh, ...(w.keys || [])])) {
+        const keys = [w.zh, ...(w.keys || []), ...(e.keys || [])];
+        if (has(text, keys)) {
           okCount++;
           e.s = Math.min((e.s || 0) + 1, 5);
           e.tries = 0;
@@ -1023,26 +1134,25 @@ ${styleRule}`;
       if (okCount) questEvent("srs_ok", { n: okCount });
       return okCount;
     }
-    function pickVocabWord(avoidZh) {
-      const h = hskLevel();
-      const bank = (typeof HSK_WORDS !== "undefined" && HSK_WORDS[h]) ? HSK_WORDS[h].slice() : [];
-      const due = srsDueWords(5).filter((w) => w.zh !== avoidZh && vocabClue(w));
-      if (due.length) return due[0];
-      const pool = bank.filter((w) => w.zh !== avoidZh && vocabClue(w));
-      if (pool.length) return pool[Math.floor(Math.random() * pool.length)];
-      if (bank.length) return bank[Math.floor(Math.random() * bank.length)];
-      return { zh: "你好", py: "nǐ hǎo", vi: "xin chào", en: "hello" };
+    function pickVocabWord(npc, avoidZh) {
+      const learned = srsLearnedWords(npc && npc.id, 40).filter((w) => w.zh !== avoidZh);
+      if (learned.length) return learned[0];
+      return null;
     }
-    function beginVocabCard(word) {
-      const gloss = vocabClue(word) || word.en || word.vi || "hello";
-      const data = srsLoad();
-      if (!data[word.zh]) {
-        data[word.zh] = { s: 0, due: Date.now(), tries: 0 };
-        srsSave();
-      }
+    function beginVocabCard(word, npc) {
+      if (!word || !word.zh) return null;
+      const gloss = vocabClue(word) || word.vi || word.en || word.py || fetchPinyin(word.zh) || word.zh;
+      srsRemember(word.zh, word, npc);
       pendingSrs = [word];
-      vocabMode = { word, gloss, lastOk: null };
+      vocabMode = { word, gloss, lastOk: null, npcId: npc && npc.id };
       return { word, gloss };
+    }
+    function reviewAskLine(gloss) {
+      return L(
+        `用中文怎么说「${gloss}」？`,
+        `Yòng Zhōngwén zěnme shuō 「${gloss}」?`,
+        `Tiếng Trung của「${gloss}」là gì?`
+      );
     }
     function reviewModeHint(npc, text) {
       const cur = vocabMode && vocabMode.word ? vocabMode.word : null;
@@ -1050,13 +1160,13 @@ ${styleRule}`;
       const zh = cur ? cur.zh : "";
       const py = cur ? (cur.py || fetchPinyin(zh) || "") : "";
       const ok = vocabMode && vocabMode.lastOk;
-      return `【复习单词模式】你现在只当单词陪练，不是摊主闲聊。禁止谈摊位、价格、买东西、车票等营业话题。
-客人在复习 HSK${hskLevel()}。
+      const n = srsLearnedWords(npc && npc.id, 99).length;
+      return `【复习单词模式】你只考客人你之前在对话里教过/提到过的词（已记住 ${n} 个），不要卖货闲聊。
 刚才客人说：「${String(text || "").slice(0, 80)}」。判定：${ok ? "答对了" : "还没答对"}。
 ${ok
-  ? `请短夸一句，然后立刻考下一题：问「用中文怎么说「${gloss}」？」正确答案是「${zh}」${py ? `（${py}）` : ""}。`
-  : `请温和纠正，告诉他正确中文是「${zh}」${py ? `，拼音 ${py}` : ""}，意思是「${gloss}」，请他再说一遍这个词。`}
-整段只要两三句短口语。不要跑题。客人说再见才结束复习。`;
+  ? `短夸一句，然后立刻考下一个已学过的词：问「用中文怎么说「${gloss}」？」正确答案「${zh}」${py ? `（${py}）` : ""}。`
+  : `温和纠正：正确中文是「${zh}」${py ? `，拼音 ${py}` : ""}，意思「${gloss}」，请再说一遍。`}
+两三句短口语即可。客人说再见才结束复习。`;
     }
     function localVocabReply() {
       if (!vocabMode || !vocabMode.word) return null;
@@ -1405,6 +1515,11 @@ ${ok
       if (!word) return "";
       if (word.vi && word.vi !== word.zh) return String(word.vi);
       if (word.en && word.en !== word.zh) return String(word.en);
+      try {
+        const e = word.zh && srsLoad()[word.zh];
+        if (e?.vi && e.vi !== word.zh) return String(e.vi);
+        if (e?.en && e.en !== word.zh) return String(e.en);
+      } catch (err) {}
       if (typeof HSK_WORDS !== "undefined") {
         for (const lvl of [1, 2, 3, 4]) {
           const hit = (HSK_WORDS[lvl] || []).find((w) => w.zh === word.zh);
@@ -1417,21 +1532,47 @@ ${ok
     function startVocabReview(npc) {
       if (busy) return;
       const h = hskLevel();
-      const { word, gloss } = beginVocabCard(pickVocabWord());
+      // Quet lai lich su hoi thoai de chac da ghi nho tu vua hoc.
+      (npc.uiLog || []).forEach((m) => { if (m && m.zh) srsExpose(m.zh, npc); });
+      (npc.history || []).forEach((m) => { if (m && m.content) srsExpose(m.content, npc); });
+      if (current && current.zh) srsExpose(current.zh, npc);
+      const picked = pickVocabWord(npc);
+      if (!picked) {
+        const empty = L(
+          "我们还没一起学过新词。先聊聊，我记住了再考你。",
+          "Wǒmen hái méi yìqǐ xué guo xīn cí. Xiān liáo liao, wǒ jìzhù le zài kǎo nǐ.",
+          "Mình chưa học từ mới cùng nhau. Nói chuyện trước, mình nhớ rồi sẽ hỏi lại."
+        );
+        vocabMode = null;
+        pendingSrs = [];
+        said = null;
+        note = "";
+        current = empty;
+        npc.history.push({ role: "assistant", content: empty.zh });
+        if (npc.history.length > 16) npc.history.splice(0, npc.history.length - 16);
+        pushUi(npc, "assistant", empty);
+        renderTalk();
+        speak(empty.zh, true);
+        toast("Chưa có từ để ôn — hãy nói chuyện với NPC trước");
+        return;
+      }
+      const card = beginVocabCard(picked, npc);
+      const gloss = card.gloss;
+      const n = srsLearnedWords(npc.id, 99).length;
       const ask = L(
-        `好，我们复习单词。用中文怎么说「${gloss}」？`,
-        `Hǎo, wǒmen fùxí dāncí. Yòng Zhōngwén zěnme shuō 「${gloss}」?`,
-        `Được, mình ôn từ. Tiếng Trung của「${gloss}」là gì?`
+        `好，我们复习刚才学过的词（已记${n}个）。用中文怎么说「${gloss}」？`,
+        `Hǎo, wǒmen fùxí gāngcái xué guo de cí (yǐ jì ${n} gè). Yòng Zhōngwén zěnme shuō 「${gloss}」?`,
+        `Được, ôn lại từ vừa học (đã nhớ ${n} từ). Tiếng Trung của「${gloss}」là gì?`
       );
       said = null;
-      note = `复习 · HSK${h}`;
+      note = `复习 · ${n} từ · HSK${h}`;
       current = ask;
       npc.history.push({ role: "assistant", content: ask.zh });
       if (npc.history.length > 16) npc.history.splice(0, npc.history.length - 16);
       pushUi(npc, "assistant", ask);
       renderTalk();
       speak(ask.zh, true);
-      toast("Đang ôn từ — nói tạm biệt để thoát");
+      toast("Ôn từ đã học — nói tạm biệt để thoát");
     }
 
     function isMobileTalkUi() {
@@ -1600,7 +1741,7 @@ ${ok
         pushUi(npc, "assistant", opener);
       }
       current = opener;
-      srsExpose(current && current.zh);
+      srsExpose(current && current.zh, npc);
       renderTalk();
     }
     function closeTalk() {
@@ -1795,25 +1936,48 @@ ${ok
       const reviewing = !!vocabMode;
       const tested = reviewing && vocabMode.word ? vocabMode.word : null;
       const okN = srsGrade(text);
+      let reviewDone = false;
       if (reviewing && tested) {
-        vocabMode.lastOk = okN > 0;
-        if (okN > 0) beginVocabCard(pickVocabWord(tested.zh));
-        else beginVocabCard(tested);
-        vocabMode.lastOk = okN > 0;
+        if (okN > 0) {
+          const next = pickVocabWord(npc, tested.zh);
+          if (next) {
+            beginVocabCard(next, npc);
+            vocabMode.lastOk = true;
+          } else {
+            vocabMode = null;
+            pendingSrs = [];
+            reviewDone = true;
+          }
+        } else {
+          beginVocabCard(tested, npc);
+          vocabMode.lastOk = false;
+        }
       }
       said = { zh: text };
       if (presetText == null && input) input.value = "";
       pushUi(npc, "user", { zh: text, py: "", vi: "" });
       busy = true;
-      note = reviewing ? `复习 · HSK${hskLevel()}` : "在想……";
+      note = (reviewing && !reviewDone) ? `复习 · HSK${hskLevel()}` : "在想……";
       current = L("……", "", "");
       renderTalk();
       let ans;
-      try {
-        ans = await llmReply(npc, text);
-      } catch (e) {
-        ans = await fallbackReply(npc, text);
-        if (!ans.note) ans.note = reviewing ? `复习 · HSK${hskLevel()}` : "网上没连上，先用现成的话。";
+      if (reviewDone) {
+        ans = {
+          line: L(
+            "这几个词你都复习完了，真棒！想再聊别的也可以。",
+            "Zhè jǐ gè cí nǐ dōu fùxí wán le, zhēn bàng! Xiǎng zài liáo bié de yě kěyǐ.",
+            "Mấy từ này ôn xong rồi, giỏi lắm! Muốn nói chuyện khác cũng được."
+          ),
+          item: null,
+          note: ""
+        };
+      } else {
+        try {
+          ans = await llmReply(npc, text);
+        } catch (e) {
+          ans = await fallbackReply(npc, text);
+          if (!ans.note) ans.note = reviewing ? `复习 · HSK${hskLevel()}` : "网上没连上，先用现成的话。";
+        }
       }
       if (ans.line && ans.line.zh) ans.line = await ensurePinyin(ans.line);
       npc.history.push({ role: "user", content: text });
@@ -1825,7 +1989,8 @@ ${ok
       current = ans.line;
       note = ans.note || (vocabMode ? `复习 · HSK${hskLevel()}` : "");
       if (!vocabMode) addItem(ans.item);
-      srsExpose(ans.line.zh);
+      srsExpose(ans.line.zh, npc);
+      srsExpose(text, npc);
       questEvent("chat");
       questEvent("chat_npc", { npc: npc.id });
       if (!vocabMode && has(text, ["多少", "价钱", "多少钱", "几块", "块钱"])) questEvent("price");
