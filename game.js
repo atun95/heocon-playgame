@@ -1359,22 +1359,32 @@ ${styleRule}`;
 
     function renderTalk() {
       const box = document.getElementById("talk");
-      if (!talking) { box.hidden = true; return; }
+      if (!talking) { box.hidden = true; box.classList.remove("talk-compose"); return; }
       const npc = npcs.find((n) => n.id === talking);
-      if (!npc) { box.hidden = true; return; }
+      if (!npc) { box.hidden = true; box.classList.remove("talk-compose"); return; }
+      const prevFree = document.getElementById("free");
+      const keepFocus = !!(prevFree && document.activeElement === prevFree);
+      const keepVal = prevFree ? prevFree.value : "";
+      const keepCompose = keepFocus || box.classList.contains("talk-compose") || document.body.classList.contains("kb-open");
       const line = withPinyin(current) || { zh: "", py: "", vi: "" };
       current = line;
       syncUiFromHistory(npc);
       if (!npc.uiLog) npc.uiLog = [];
       const display = npc.uiLog.slice();
       if (busy) display.push({ role: "assistant", zh: "……", py: "", vi: "" });
-      const bubbles = (display.length ? display : [{ role: "assistant", zh: line.zh, py: line.py, vi: line.vi }]).map((m, idx) => {
+      const rows = display.length ? display : [{ role: "assistant", zh: line.zh, py: line.py, vi: line.vi }];
+      let lastNpcIdx = -1;
+      for (let i = rows.length - 1; i >= 0; i--) {
+        if (rows[i].role !== "user") { lastNpcIdx = i; break; }
+      }
+      const bubbles = rows.map((m, idx) => {
         const mine = m.role === "user";
         const vi = settings.showVi && m.vi ? `<div class="vi">${escHtml(m.vi)}</div>` : "";
         const hear = !mine && m.zh && m.zh !== "……"
           ? `<button type="button" class="ghost hear-one" data-idx="${idx}">听</button>`
           : "";
-        return `<div class="bubble ${mine ? "me" : "npc"}">
+        const lastNpc = idx === lastNpcIdx ? " is-last-npc" : "";
+        return `<div class="bubble ${mine ? "me" : "npc"}${lastNpc}">
           <div class="b-meta"><span>${mine ? "你" : escHtml(npc.name)}</span>${hear}</div>
           <div class="zh">${escHtml(m.zh || "")}</div>
           ${m.py ? `<div class="py">${escHtml(m.py)}</div>` : ""}
@@ -1388,6 +1398,7 @@ ${styleRule}`;
           ).join("")}</div>`
         : "";
       box.hidden = false;
+      box.classList.toggle("talk-compose", keepCompose);
       box.innerHTML = `
         <div class="talkhead">
           <div class="who">
@@ -1407,7 +1418,7 @@ ${styleRule}`;
           </div>
           ${offerHtml}
           <div class="sayrow">
-            <input id="free" placeholder="Nói tiếng Trung, Việt hoặc Anh…" ${busy ? "disabled" : ""}>
+            <input id="free" placeholder="Nói tiếng Trung, Việt hoặc Anh…" autocomplete="off" enterkeyhint="send" ${busy ? "disabled" : ""}>
             <button type="button" id="say" ${busy ? "disabled" : ""}>说</button>
           </div>
         </div>`;
@@ -1415,15 +1426,32 @@ ${styleRule}`;
       if (logEl) logEl.scrollTop = logEl.scrollHeight;
       box.querySelectorAll("[data-q]").forEach((btn) => btn.addEventListener("click", () => acceptQuest(btn.dataset.q)));
       box.querySelectorAll(".hear-one").forEach((btn) => btn.addEventListener("click", () => {
-        const row = display[Number(btn.dataset.idx)];
+        const row = rows[Number(btn.dataset.idx)];
         if (row && row.zh) speak(row.zh, true);
       }));
       box.querySelector("#say").addEventListener("click", () => sendFree(npc));
       box.querySelector("#btnVocab").addEventListener("click", () => startVocabReview(npc));
-      box.querySelector("#free").addEventListener("keydown", (e) => {
+      const free = box.querySelector("#free");
+      free.value = keepVal;
+      free.addEventListener("keydown", (e) => {
         if (e.key === "Enter") { e.preventDefault(); sendFree(npc); }
       });
+      free.addEventListener("focus", () => {
+        box.classList.add("talk-compose");
+        if (logEl) logEl.scrollTop = logEl.scrollHeight;
+      });
+      free.addEventListener("blur", () => {
+        setTimeout(() => {
+          if (document.activeElement === free) return;
+          if (document.activeElement && document.activeElement.id === "say") return;
+          box.classList.remove("talk-compose");
+        }, 180);
+      });
       box.querySelector("#leave").addEventListener("click", closeTalk);
+      if (keepFocus && !busy) {
+        free.focus();
+        try { free.setSelectionRange(free.value.length, free.value.length); } catch (e) {}
+      }
     }
     function returnOpener(npc) {
       if (npc.world === "station") {
@@ -2395,6 +2423,11 @@ ${styleRule}`;
       const focusedInput = document.activeElement && document.activeElement.matches && document.activeElement.matches("#chatInput, #free");
       const kbOpen = vv.height < window.innerHeight * 0.78 || !!focusedInput;
       document.body.classList.toggle("kb-open", kbOpen);
+      const talk = document.getElementById("talk");
+      if (talk && !talk.hidden && talking) {
+        const onFree = !!(document.activeElement && document.activeElement.id === "free");
+        talk.classList.toggle("talk-compose", onFree);
+      }
       if (kbOpen) {
         const h = Math.max(200, Math.floor(vv.height - 8));
         app.style.height = h + "px";

@@ -181,6 +181,26 @@
       border-top: 1px dashed rgba(61,41,20,.2);
       background: var(--paper);
     }
+    /* Khi go chu: chi hien tin cuoi cua NPC + o nhap */
+    #talk.talk-compose .talkhead,
+    #talk.talk-compose .note,
+    #talk.talk-compose .talktools,
+    #talk.talk-compose .quest-offers {
+      display: none !important;
+    }
+    #talk.talk-compose .chatlog {
+      min-height: 0;
+      flex: 1 1 auto;
+      justify-content: flex-end;
+    }
+    #talk.talk-compose .chatlog .bubble:not(.is-last-npc) {
+      display: none !important;
+    }
+    #talk.talk-compose .talk-foot {
+      border-top: 0;
+      padding-top: 0;
+    }
+    #mic, .voicehint, #btnHints, .hint-box { display: none !important; }
     .bubble {
       max-width: 92%; padding: 8px 10px; border: 2px solid var(--ink);
       border-radius: 14px; background: #fff;
@@ -349,7 +369,10 @@
         max-height: calc(100% - 8px);
         padding: 8px;
       }
-      body.kb-open #talk .chatlog { min-height: 28vh; }
+      body.kb-open #talk .chatlog { min-height: 0; }
+      body.kb-open #talk.talk-compose {
+        justify-content: flex-end;
+      }
       #menu {
         top: 46px; padding: 8px; width: min(300px, calc(100% - 12px));
         border-width: 3px; border-radius: 12px;
