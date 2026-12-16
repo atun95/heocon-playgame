@@ -1133,19 +1133,32 @@ ${styleRule}`;
         ...npc.history.slice(-16),
         { role: "user", content: text }
       ];
-      // Uu tien LLM nhanh khong can key (free.ai ~1-2s). Edge (neu co) / Pollinations la du phong.
+      // Chuoi LLM mien phi nhanh (CORS *). free.ai thuong het han ngay; Pollinations 1 cau/45s chi la cuoi.
+      const fetchKilo = () => fetchChatCompletions(
+        "https://ai-gateway.kilo.ai/api/v1/chat/completions",
+        { model: "upstage/solar-mini-4-5-free", temperature: 0.9, max_tokens: 280, messages }
+      );
+      const fetchBlock = () => fetchChatCompletions(
+        "https://blockrun.ai/api/v1/chat/completions",
+        { model: "nvidia/nemotron-3.5-lightning", temperature: 0.9, max_tokens: 280, messages }
+      );
       const fetchFreeAi = () => fetchChatCompletions(
         "https://api.free.ai/v1/chat/completions",
         { model: "qwen3-8b", temperature: 0.9, messages }
       );
       const fetchEdge = async () => {
         if (edgeDead) throw new Error("edge off");
-        const text = await fetchChatCompletions(
-          CLOUD_URL + "/functions/v1/llm",
-          { messages },
-          { apikey: CLOUD_KEY, Authorization: "Bearer " + CLOUD_KEY }
-        );
-        return text;
+        try {
+          return await fetchChatCompletions(
+            CLOUD_URL + "/functions/v1/llm",
+            { messages },
+            { apikey: CLOUD_KEY, Authorization: "Bearer " + CLOUD_KEY }
+          );
+        } catch (e) {
+          const msg = String(e && e.message || "");
+          if (/404|NOT_FOUND|401|edge/i.test(msg)) edgeDead = true;
+          throw e;
+        }
       };
       const fetchPolli = async () => {
         await polliSlot(showThinkWait);
@@ -1159,7 +1172,7 @@ ${styleRule}`;
           return text;
         } catch (e) {
           const msg = String(e && e.message || "");
-          let cool = /402|FREE_LIMIT/i.test(msg) ? 45000 : 5000;
+          let cool = /402|FREE_LIMIT|429/i.test(msg) ? 45000 : 5000;
           const m = msg.match(/(\d+)\s*s/i);
           if (m) cool = (Number(m[1]) + 2) * 1000;
           markPolliCooldown(cool);
@@ -1167,17 +1180,8 @@ ${styleRule}`;
         }
       };
       let raw = "", lastErr = null;
-      const tries = [fetchFreeAi];
-      if (!edgeDead) {
-        tries.push(async () => {
-          try { return await fetchEdge(); }
-          catch (e) {
-            const msg = String(e && e.message || "");
-            if (/404|NOT_FOUND|401|edge/i.test(msg)) edgeDead = true;
-            throw e;
-          }
-        });
-      }
+      const tries = [fetchKilo, fetchBlock, fetchFreeAi];
+      if (!edgeDead) tries.push(fetchEdge);
       tries.push(fetchPolli);
       for (let i = 0; i < tries.length; i++) {
         try {
@@ -1459,23 +1463,24 @@ ${styleRule}`;
       await loadPinyinLib();
       return withPinyin(line);
     }
-    // Co hoi cuoi: prompt ngan qua free.ai (nhanh), khong cho Pollinations.
+    // Co hoi cuoi: prompt ngan qua Kilo/Blockrun (nhanh), tranh Pollinations.
     async function lastChanceReply(npc, text) {
-      try {
-        const raw = await fetchChatCompletions(
-          "https://api.free.ai/v1/chat/completions",
-          {
-            model: "qwen3-8b",
-            temperature: 0.8,
-            messages: [
-              { role: "system", content: `你是中国的${npc.name}（${npc.stall || ""}，${npc.voice || "热情"}）。只用 HSK1-4 简单词，回一句很短的口语中文，像真人聊天。不要难词，不要长句。只输出JSON：{"zh":"中文","py":"拼音","vi":"越南语"}` },
-              { role: "user", content: text }
-            ]
-          }
-        );
-        const line = parseReply(raw);
-        return line.zh ? { line: { zh: line.zh, py: line.py, vi: line.vi }, item: guessItem(npc, text, line.zh), note: "" } : null;
-      } catch (e) { return null; }
+      const miniMessages = [
+        { role: "system", content: `你是中国的${npc.name}（${npc.stall || ""}，${npc.voice || "热情"}）。只用 HSK1-4 简单词，回一句很短的口语中文，像真人聊天。不要难词，不要长句。只输出JSON：{"zh":"中文","py":"拼音","vi":"越南语"}` },
+        { role: "user", content: text }
+      ];
+      const endpoints = [
+        ["https://ai-gateway.kilo.ai/api/v1/chat/completions", { model: "upstage/solar-mini-4-5-free", temperature: 0.8, max_tokens: 180, messages: miniMessages }],
+        ["https://blockrun.ai/api/v1/chat/completions", { model: "nvidia/nemotron-3.5-lightning", temperature: 0.8, max_tokens: 180, messages: miniMessages }]
+      ];
+      for (const [url, body] of endpoints) {
+        try {
+          const raw = await fetchChatCompletions(url, body);
+          const line = parseReply(raw);
+          if (line.zh) return { line: { zh: line.zh, py: line.py, vi: line.vi }, item: guessItem(npc, text, line.zh), note: "" };
+        } catch (e) {}
+      }
+      return null;
     }
     async function fallbackReply(npc, text) {
       // 1) Thu LLM 1 lan nua voi prompt toi gian
@@ -1519,12 +1524,7 @@ ${styleRule}`;
         ans = await llmReply(npc, text);
       } catch (e) {
         ans = await fallbackReply(npc, text);
-        if (!ans.note) {
-          const msg = String(e && e.message || "");
-          ans.note = /402|FREE_LIMIT|Retry after/i.test(msg)
-            ? "免费额度忙，先用现成的话。稍后再聊。"
-            : "网上没连上，先用现成的话。";
-        }
+        if (!ans.note) ans.note = "网上没连上，先用现成的话。";
       }
       if (ans.line && ans.line.zh) ans.line = await ensurePinyin(ans.line);
       // Moi nguon tra loi (LLM / fallback / localReply) deu ghi vao history
