@@ -1,4 +1,4 @@
-const CACHE = "cho-v37";
+const CACHE = "cho-v38";
 const FILES = ["./index.html", "./style.css", "./data.js", "./game.js", "./manifest.json", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (event) => {

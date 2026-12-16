@@ -46,6 +46,8 @@
       if (keep !== "talk") {
         stopVoice();
         talking = null;
+        pendingSrs = [];
+        vocabMode = null;
         const talk = document.getElementById("talk");
         if (talk) { talk.hidden = true; talk.classList.remove("talk-compose"); }
       }
@@ -946,6 +948,7 @@ ${styleRule}`;
     // Tu vung = goods zh cua NPC; NPC tu nhien hoi tu den han trong prompt.
     const SRS_INT = [1, 3, 7, 16, 35]; // ngay on lai theo stage 0..4
     let srsData = null, srsDataKey = "", srsVocab = null, pendingSrs = [];
+    let vocabMode = null; // { word, gloss, lastOk } khi hoc vien bam 复习
     function srsKey() { return "cho-srs-v1:" + (myAccountKey() || "guest"); }
     function srsLoad() {
       const k = srsKey();
@@ -996,7 +999,7 @@ ${styleRule}`;
     }
     // Cham cau tra loi cua user cho tu NPC vua hoi
     function srsGrade(text) {
-      if (!pendingSrs.length) return;
+      if (!pendingSrs.length) return 0;
       const data = srsLoad();
       let changed = false, okCount = 0;
       pendingSrs.forEach((w) => {
@@ -1018,6 +1021,60 @@ ${styleRule}`;
       pendingSrs = [];
       if (changed) srsSave();
       if (okCount) questEvent("srs_ok", { n: okCount });
+      return okCount;
+    }
+    function pickVocabWord(avoidZh) {
+      const h = hskLevel();
+      const bank = (typeof HSK_WORDS !== "undefined" && HSK_WORDS[h]) ? HSK_WORDS[h].slice() : [];
+      const due = srsDueWords(5).filter((w) => w.zh !== avoidZh && vocabClue(w));
+      if (due.length) return due[0];
+      const pool = bank.filter((w) => w.zh !== avoidZh && vocabClue(w));
+      if (pool.length) return pool[Math.floor(Math.random() * pool.length)];
+      if (bank.length) return bank[Math.floor(Math.random() * bank.length)];
+      return { zh: "你好", py: "nǐ hǎo", vi: "xin chào", en: "hello" };
+    }
+    function beginVocabCard(word) {
+      const gloss = vocabClue(word) || word.en || word.vi || "hello";
+      const data = srsLoad();
+      if (!data[word.zh]) {
+        data[word.zh] = { s: 0, due: Date.now(), tries: 0 };
+        srsSave();
+      }
+      pendingSrs = [word];
+      vocabMode = { word, gloss, lastOk: null };
+      return { word, gloss };
+    }
+    function reviewModeHint(npc, text) {
+      const cur = vocabMode && vocabMode.word ? vocabMode.word : null;
+      const gloss = (vocabMode && vocabMode.gloss) || (cur && vocabClue(cur)) || "";
+      const zh = cur ? cur.zh : "";
+      const py = cur ? (cur.py || fetchPinyin(zh) || "") : "";
+      const ok = vocabMode && vocabMode.lastOk;
+      return `【复习单词模式】你现在只当单词陪练，不是摊主闲聊。禁止谈摊位、价格、买东西、车票等营业话题。
+客人在复习 HSK${hskLevel()}。
+刚才客人说：「${String(text || "").slice(0, 80)}」。判定：${ok ? "答对了" : "还没答对"}。
+${ok
+  ? `请短夸一句，然后立刻考下一题：问「用中文怎么说「${gloss}」？」正确答案是「${zh}」${py ? `（${py}）` : ""}。`
+  : `请温和纠正，告诉他正确中文是「${zh}」${py ? `，拼音 ${py}` : ""}，意思是「${gloss}」，请他再说一遍这个词。`}
+整段只要两三句短口语。不要跑题。客人说再见才结束复习。`;
+    }
+    function localVocabReply() {
+      if (!vocabMode || !vocabMode.word) return null;
+      const zh = vocabMode.word.zh;
+      const py = vocabMode.word.py || fetchPinyin(zh) || "";
+      const gloss = vocabMode.gloss || vocabClue(vocabMode.word) || "";
+      if (vocabMode.lastOk) {
+        return L(
+          `对！下一个：用中文怎么说「${gloss}」？`,
+          `Duì! Xià yí gè: yòng Zhōngwén zěnme shuō 「${gloss}」?`,
+          `Đúng! Tiếp: tiếng Trung của「${gloss}」là gì?`
+        );
+      }
+      return L(
+        `再试试。正确是「${zh}」${py ? `（${py}）` : ""}。请再说一遍。`,
+        `Zài shì shi. Zhèngquè shì 「${zh}」${py ? `（${py}）` : ""}. Qǐng zài shuō yí biàn.`,
+        `Thử lại. Đúng là「${zh}」${py ? ` (${py})` : ""}. Nói lại giúp mình.`
+      );
     }
     // ===== Nhiem vu ngay/tuan — NPC giao khi noi chuyen =====
     // Pool o data.js: DAILY_POOL (3/ngay) + WEEKLY_POOL (14/tuan, 2 moi ngay).
@@ -1192,17 +1249,24 @@ ${styleRule}`;
       })[intent] || "本轮意图=闲聊：用简单中文自然接话。";
     }
     async function llmReply(npc, text) {
-      const intent = classifyIntent(text, npc);
-      const pool = await getTrainExamples(npc);
-      const examples = pickTrainExamples(pool, text, 5);
-      const due = srsDueWords(1);
+      if (vocabMode && has(text, ["再见", "拜拜", "不复习", "结束复习", "bye", "tạm biệt", "thôi ôn", "hết ôn", "xong rồi", "không ôn"])) {
+        vocabMode = null;
+        pendingSrs = [];
+      }
+      const inReview = !!vocabMode;
+      const intent = inReview ? "vocab" : classifyIntent(text, npc);
+      const pool = inReview ? [] : await getTrainExamples(npc);
+      const examples = inReview ? [] : pickTrainExamples(pool, text, 5);
+      const due = inReview ? [] : srsDueWords(1);
       const srsNote = due.length
         ? `\n\n客人有到期要复习的单词「${due[0].zh}」。找个自然的时机考考客人（比如问它用中文怎么说、什么意思），一两句带过、别生硬，不要每次都考。`
         : "";
-      const sysText = systemPrompt(npc) + "\n\n" + intentHint(intent) + (examples.length
-        ? "\n\n其他真实用户和你聊过的例子（学自然口语和答法，不要照抄）：\n" +
-          examples.map((e) => `用户：${e.q}\n你：${e.a}`).join("\n")
-        : "") + srsNote;
+      const sysText = systemPrompt(npc) + "\n\n" + (inReview
+        ? reviewModeHint(npc, text) + "\n\n" + intentHint("vocab")
+        : intentHint(intent) + (examples.length
+          ? "\n\n其他真实用户和你聊过的例子（学自然口语和答法，不要照抄）：\n" +
+            examples.map((e) => `用户：${e.q}\n你：${e.a}`).join("\n")
+          : "") + srsNote);
       const messages = [
         { role: "system", content: sysText },
         ...npc.history.slice(-16),
@@ -1269,8 +1333,12 @@ ${styleRule}`;
       if (line.mem) addMemoryFact(line.mem);
       logTrainPair(npc, text, line.zh);
       appendTrainLog(npc, text, line.zh);
-      if (due.length) pendingSrs = due;
-      return { line, item: guessItem(npc, text, line.zh), note: "" };
+      if (due.length && !vocabMode) pendingSrs = due;
+      return {
+        line,
+        item: vocabMode ? null : guessItem(npc, text, line.zh),
+        note: vocabMode ? `复习 · HSK${hskLevel()}` : ""
+      };
     }
     // Parse loi lech: uu tien JSON, sau do tim tung field "zh"/"py"/"vi",
     // cuoi cung tach theo dong (dong Han = zh, dong latin = py, con lai = vi).
@@ -1349,33 +1417,21 @@ ${styleRule}`;
     function startVocabReview(npc) {
       if (busy) return;
       const h = hskLevel();
-      const bank = (typeof HSK_WORDS !== "undefined" && HSK_WORDS[h]) ? HSK_WORDS[h] : [];
-      const due = srsDueWords(1);
-      let word = due[0] || bank[Math.floor(Math.random() * Math.max(1, bank.length))] || { zh: "你好", py: "nǐ hǎo", vi: "xin chào", en: "hello" };
-      const clue = vocabClue(word);
-      // Neu hang hoa khong co VI/EN, uu tien lay tu HSK bank cung chu.
-      if (!clue && bank.length) {
-        const alt = bank.find((w) => vocabClue(w)) || bank[Math.floor(Math.random() * bank.length)];
-        if (alt) word = alt;
-      }
-      const gloss = vocabClue(word) || word.en || "hello";
-      const data = srsLoad();
-      if (!data[word.zh]) {
-        data[word.zh] = { s: 0, due: Date.now(), tries: 0 };
-        srsSave();
-      }
-      pendingSrs = [word];
+      const { word, gloss } = beginVocabCard(pickVocabWord());
       const ask = L(
-        `我们复习一个词。用中文怎么说「${gloss}」？`,
-        `Wǒmen fùxí yí gè cí. Yòng Zhōngwén zěnme shuō 「${gloss}」?`,
-        `Ôn từ: tiếng Trung của「${gloss}」là gì?`
+        `好，我们复习单词。用中文怎么说「${gloss}」？`,
+        `Hǎo, wǒmen fùxí dāncí. Yòng Zhōngwén zěnme shuō 「${gloss}」?`,
+        `Được, mình ôn từ. Tiếng Trung của「${gloss}」là gì?`
       );
       said = null;
       note = `复习 · HSK${h}`;
       current = ask;
+      npc.history.push({ role: "assistant", content: ask.zh });
+      if (npc.history.length > 16) npc.history.splice(0, npc.history.length - 16);
       pushUi(npc, "assistant", ask);
       renderTalk();
       speak(ask.zh, true);
+      toast("Đang ôn từ — nói tạm biệt để thoát");
     }
 
     function isMobileTalkUi() {
@@ -1551,6 +1607,7 @@ ${styleRule}`;
       stopVoice();
       talking = null;
       pendingSrs = [];
+      vocabMode = null;
       said = null;
       note = "";
       renderTalk();
@@ -1702,6 +1759,10 @@ ${styleRule}`;
       return null;
     }
     async function fallbackReply(npc, text) {
+      if (vocabMode) {
+        const line = localVocabReply();
+        if (line) return { line, item: null, note: `复习 · HSK${hskLevel()}` };
+      }
       // 1) Thu LLM 1 lan nua voi prompt toi gian
       const mini = await lastChanceReply(npc, text);
       if (mini) return mini;
@@ -1731,12 +1792,20 @@ ${styleRule}`;
         if (presetText == null) input.value = "";
         return;
       }
-      srsGrade(text);
+      const reviewing = !!vocabMode;
+      const tested = reviewing && vocabMode.word ? vocabMode.word : null;
+      const okN = srsGrade(text);
+      if (reviewing && tested) {
+        vocabMode.lastOk = okN > 0;
+        if (okN > 0) beginVocabCard(pickVocabWord(tested.zh));
+        else beginVocabCard(tested);
+        vocabMode.lastOk = okN > 0;
+      }
       said = { zh: text };
       if (presetText == null && input) input.value = "";
       pushUi(npc, "user", { zh: text, py: "", vi: "" });
       busy = true;
-      note = "在想……";
+      note = reviewing ? `复习 · HSK${hskLevel()}` : "在想……";
       current = L("……", "", "");
       renderTalk();
       let ans;
@@ -1744,7 +1813,7 @@ ${styleRule}`;
         ans = await llmReply(npc, text);
       } catch (e) {
         ans = await fallbackReply(npc, text);
-        if (!ans.note) ans.note = "网上没连上，先用现成的话。";
+        if (!ans.note) ans.note = reviewing ? `复习 · HSK${hskLevel()}` : "网上没连上，先用现成的话。";
       }
       if (ans.line && ans.line.zh) ans.line = await ensurePinyin(ans.line);
       npc.history.push({ role: "user", content: text });
@@ -1754,12 +1823,12 @@ ${styleRule}`;
       saveNpcMemory();
       busy = false;
       current = ans.line;
-      note = ans.note || "";
-      addItem(ans.item);
+      note = ans.note || (vocabMode ? `复习 · HSK${hskLevel()}` : "");
+      if (!vocabMode) addItem(ans.item);
       srsExpose(ans.line.zh);
       questEvent("chat");
       questEvent("chat_npc", { npc: npc.id });
-      if (has(text, ["多少", "价钱", "多少钱", "几块", "块钱"])) questEvent("price");
+      if (!vocabMode && has(text, ["多少", "价钱", "多少钱", "几块", "块钱"])) questEvent("price");
       const hsk2Hits = HSK2_MARKERS.filter((m) => text.includes(m));
       if (hsk2Hits.length) questEvent("hsk2", { markers: hsk2Hits });
       renderTalk();
