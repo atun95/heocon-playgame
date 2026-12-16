@@ -639,15 +639,25 @@
           n.history = saved.history
             .filter((m) => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
             .slice(-16);
-          if (n.history.length) npcMemory.npcs[n.id] = { history: n.history.slice() };
+          if (Array.isArray(saved.uiLog) && saved.uiLog.length) {
+            n.uiLog = saved.uiLog
+              .filter((m) => m && (m.role === "user" || m.role === "assistant") && m.zh)
+              .slice(-40)
+              .map((m) => ({ role: m.role, zh: String(m.zh), py: String(m.py || ""), vi: String(m.vi || "") }));
+          } else {
+            n.uiLog = [];
+            syncUiFromHistory(n);
+          }
+          if (n.history.length) npcMemory.npcs[n.id] = { history: n.history.slice(), uiLog: (n.uiLog || []).slice(-40) };
         } else {
           n.history = [];
+          n.uiLog = [];
         }
       });
     }
     function resetNpcMemoryState() {
       npcMemory = { profile: { facts: [], bought: [], updatedAt: 0 }, npcs: {} };
-      allNpcs().forEach((n) => { n.history = []; });
+      allNpcs().forEach((n) => { n.history = []; n.uiLog = []; });
     }
     function loadNpcMemory() {
       resetNpcMemoryState();
@@ -674,7 +684,10 @@
       const outNpcs = {};
       allNpcs().forEach((n) => {
         if (Array.isArray(n.history) && n.history.length) {
-          outNpcs[n.id] = { history: n.history.slice(-16) };
+          outNpcs[n.id] = {
+            history: n.history.slice(-16),
+            uiLog: Array.isArray(n.uiLog) ? n.uiLog.slice(-40) : []
+          };
         }
       });
       npcMemory.npcs = outNpcs;
@@ -1150,14 +1163,43 @@ ${styleRule}`;
       if (!token || !q || !a) return;
       callRoom({ action: "train_log", token, npc: npc.id, q, a }).catch(() => {});
     }
+    function classifyIntent(text, npc) {
+      const s = String(text || "");
+      const score = { greet: 0, price: 0, buy: 0, vocab: 0, bye: 0, topic: 0, off: 0, chat: 1 };
+      if (has(s, ["你好", "您好", "早上好", "hello", "hi", "chào", "xin chào"])) score.greet += 4;
+      if (has(s, ["多少钱", "几块", "怎么卖", "价格", "bao nhiêu", "giá", "how much", "price"])) score.price += 5;
+      if (has(s, ["买", "要一个", "要一", "给我", "来一", "mua", "lấy", "buy", "i want", "want"])) score.buy += 4;
+      if (has(s, ["什么意思", "怎么说", "复习", "单词", "nghĩa", "nghĩa là", "mean", "meaning", "how do you say", "ôn từ", "tu vung"])) score.vocab += 5;
+      if (has(s, ["谢谢", "再见", "拜拜", "先走", "bye", "thanks", "tạm biệt", "cảm ơn"])) score.bye += 4;
+      if ((npc.goods || []).some((g) => has(s, (g.keys || []).concat([g.zh])))) score.topic += 4;
+      if (has(s, ["作业", "游戏", "新闻", "政治", "股票", "game", "homework", "bài tập"])) score.off += 3;
+      let best = "chat", bestN = 0;
+      Object.keys(score).forEach((k) => {
+        if (score[k] > bestN) { bestN = score[k]; best = k; }
+      });
+      return best;
+    }
+    function intentHint(intent) {
+      return ({
+        greet: "本轮意图=打招呼：简短热情回礼，再问一句跟你场景有关的小事。",
+        price: "本轮意图=问价：清楚报价格，可顺带提一件相关的货。",
+        buy: "本轮意图=想买：确认买什么、多少，按定价回应。",
+        vocab: "本轮意图=学词/问意思：用对应 HSK 程度解释，给拼音和越南语，请对方用中文说一句。",
+        bye: "本轮意图=道别：简短再见，欢迎下次再来。",
+        topic: "本轮意图=聊你的货/职责：围绕本职回答，别跑题。",
+        off: "本轮意图=跑题：轻轻接半句就拉回你的摊位或工作。",
+        chat: "本轮意图=闲聊：用简单中文自然接话，保持在你的场景里。"
+      })[intent] || "本轮意图=闲聊：用简单中文自然接话。";
+    }
     async function llmReply(npc, text) {
+      const intent = classifyIntent(text, npc);
       const pool = await getTrainExamples(npc);
       const examples = pickTrainExamples(pool, text, 5);
       const due = srsDueWords(1);
       const srsNote = due.length
         ? `\n\n客人有到期要复习的单词「${due[0].zh}」。找个自然的时机考考客人（比如问它用中文怎么说、什么意思），一两句带过、别生硬，不要每次都考。`
         : "";
-      const sysText = systemPrompt(npc) + (examples.length
+      const sysText = systemPrompt(npc) + "\n\n" + intentHint(intent) + (examples.length
         ? "\n\n其他真实用户和你聊过的例子（学自然口语和答法，不要照抄）：\n" +
           examples.map((e) => `用户：${e.q}\n你：${e.a}`).join("\n")
         : "") + srsNote;
@@ -1266,11 +1308,30 @@ ${styleRule}`;
       const g = npc.goods.find((item) => has(userText, item.keys));
       return g ? g.zh : null;
     }
+    function escHtml(s) {
+      return String(s || "").replace(/[&<>"']/g, (c) => (
+        { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]
+      ));
+    }
     function pushUi(npc, role, line) {
       if (!npc.uiLog) npc.uiLog = [];
       const row = withPinyin(typeof line === "string" ? { zh: line, py: "", vi: "" } : { zh: line.zh || "", py: line.py || "", vi: line.vi || "" });
+      if (!row.zh) return;
       npc.uiLog.push({ role, zh: row.zh, py: row.py || "", vi: row.vi || "" });
       if (npc.uiLog.length > 40) npc.uiLog.splice(0, npc.uiLog.length - 40);
+    }
+    function syncUiFromHistory(npc) {
+      if (!npc || (npc.uiLog && npc.uiLog.length)) return;
+      npc.uiLog = [];
+      (npc.history || []).forEach((m) => {
+        if (!m || !m.content) return;
+        npc.uiLog.push({
+          role: m.role === "user" ? "user" : "assistant",
+          zh: String(m.content),
+          py: fetchPinyin(m.content) || "",
+          vi: ""
+        });
+      });
     }
     function startVocabReview(npc) {
       if (busy) return;
@@ -1304,36 +1365,30 @@ ${styleRule}`;
       if (!npc) { box.hidden = true; return; }
       const line = withPinyin(current) || { zh: "", py: "", vi: "" };
       current = line;
+      syncUiFromHistory(npc);
       if (!npc.uiLog) npc.uiLog = [];
-      const log = npc.uiLog.slice();
-      if (busy && line.zh === "……") {
-        log.push({ role: "assistant", zh: "……", py: "", vi: "" });
-      } else if (line.zh && line.zh !== "……") {
-        const last = log[log.length - 1];
-        if (!last || last.role !== "assistant" || last.zh !== line.zh) {
-          /* current already in uiLog when pushed */
-        }
-      }
-      const bubbles = (npc.uiLog.length ? npc.uiLog : [{ role: "assistant", zh: line.zh, py: line.py, vi: line.vi }]).map((m) => {
+      const display = npc.uiLog.slice();
+      if (busy) display.push({ role: "assistant", zh: "……", py: "", vi: "" });
+      const bubbles = (display.length ? display : [{ role: "assistant", zh: line.zh, py: line.py, vi: line.vi }]).map((m, idx) => {
         const mine = m.role === "user";
-        const vi = settings.showVi && m.vi ? `<div class="vi">${m.vi}</div>` : "";
+        const vi = settings.showVi && m.vi ? `<div class="vi">${escHtml(m.vi)}</div>` : "";
         const hear = !mine && m.zh && m.zh !== "……"
-          ? `<button type="button" class="ghost hear-one" data-zh="${String(m.zh).replace(/"/g, "&quot;")}">听</button>`
+          ? `<button type="button" class="ghost hear-one" data-idx="${idx}">听</button>`
           : "";
         return `<div class="bubble ${mine ? "me" : "npc"}">
-          <div class="b-meta">${mine ? "你" : npc.name}${hear}</div>
-          <div class="zh">${m.zh || ""}</div>
-          ${m.py ? `<div class="py">${m.py}</div>` : ""}
+          <div class="b-meta"><span>${mine ? "你" : escHtml(npc.name)}</span>${hear}</div>
+          <div class="zh">${escHtml(m.zh || "")}</div>
+          ${m.py ? `<div class="py">${escHtml(m.py)}</div>` : ""}
           ${vi}
         </div>`;
       }).join("");
       const choices = busy ? "" : npc.choices.map((c, i) =>
-        `<button type="button" data-i="${i}"><b>${c.say.zh}</b><small>${c.say.py || fetchPinyin(c.say.zh)}</small></button>`
+        `<button type="button" data-i="${i}"><b>${escHtml(c.say.zh)}</b><small>${escHtml(c.say.py || fetchPinyin(c.say.zh))}</small></button>`
       ).join("");
       const offers = busy ? [] : questOffersFor(npc.id);
       const offerHtml = offers.length
         ? `<div class="choices quest-offers">${offers.map((o) =>
-            `<button type="button" data-q="${o.key}"><b>📋 ${o.tpl.zh}</b><small>${o.tpl.vi}</small></button>`
+            `<button type="button" data-q="${o.key}"><b>📋 ${escHtml(o.tpl.zh)}</b><small>${escHtml(o.tpl.vi)}</small></button>`
           ).join("")}</div>`
         : "";
       box.hidden = false;
@@ -1342,30 +1397,41 @@ ${styleRule}`;
           <div class="who">
             <div class="face" style="box-shadow: inset 0 -8px 0 ${npc.apron || npc.shirt}"><i class="l"></i><i class="r"></i>${npc.bun ? `<b style="background:${npc.hair}"></b>` : ""}</div>
             <div>
-              <strong>${npc.name}</strong>
-              <span class="talksub">${npc.stall} · HSK${hskLevel()}</span>
+              <strong>${escHtml(npc.name)}</strong>
+              <span class="talksub">${escHtml(npc.stall)} · HSK${hskLevel()}</span>
             </div>
           </div>
           <button type="button" class="ghost" id="leave">关闭</button>
         </div>
         <div class="scroll chatlog" id="chatlog">${bubbles}</div>
-        <div class="note">${note || ""}</div>
-        <div class="talktools">
-          <button type="button" class="ghost" id="btnVocab" ${busy ? "disabled" : ""}>复习单词</button>
-        </div>
-        <div class="choices">${choices}</div>
-        ${offerHtml}
-        <div class="sayrow">
-          <input id="free" placeholder="${isAppleTouch() ? "中 / Việt / English · hoặc mic…" : "Nói tiếng Trung, Việt hoặc Anh…"}" ${busy ? "disabled" : ""}>
-          <button type="button" id="mic" aria-label="Mic" title="Mic" ${busy ? "disabled" : ""}><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z"/></svg></button>
-          <button type="button" id="say" ${busy ? "disabled" : ""}>说</button>
-        </div>
-        ${isAppleTouch() ? `<p class="voicehint">iPhone: chạm mic, hoặc mic bàn phím rồi bấm 说</p>` : ""}`;
+        <div class="talk-foot">
+          <div class="note">${escHtml(note || "")}</div>
+          <div class="talktools">
+            <button type="button" class="ghost" id="btnVocab" ${busy ? "disabled" : ""}>复习单词</button>
+            ${choices ? `<button type="button" class="ghost" id="btnHints" ${busy ? "disabled" : ""}>常用句</button>` : ""}
+          </div>
+          <div class="choices hint-box" id="hintBox" hidden>${choices}</div>
+          ${offerHtml}
+          <div class="sayrow">
+            <input id="free" placeholder="${isAppleTouch() ? "中 / Việt / English · mic…" : "Nói tiếng Trung, Việt hoặc Anh…"}" ${busy ? "disabled" : ""}>
+            <button type="button" id="mic" aria-label="Mic" title="Mic" ${busy ? "disabled" : ""}><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z"/></svg></button>
+            <button type="button" id="say" ${busy ? "disabled" : ""}>说</button>
+          </div>
+          ${isAppleTouch() ? `<p class="voicehint">iPhone: chạm mic, hoặc mic bàn phím rồi bấm 说</p>` : ""}
+        </div>`;
       const logEl = box.querySelector("#chatlog");
       if (logEl) logEl.scrollTop = logEl.scrollHeight;
       box.querySelectorAll("[data-i]").forEach((btn) => btn.addEventListener("click", () => pick(npc, Number(btn.dataset.i))));
       box.querySelectorAll("[data-q]").forEach((btn) => btn.addEventListener("click", () => acceptQuest(btn.dataset.q)));
-      box.querySelectorAll(".hear-one").forEach((btn) => btn.addEventListener("click", () => speak(btn.dataset.zh, true)));
+      box.querySelectorAll(".hear-one").forEach((btn) => btn.addEventListener("click", () => {
+        const row = display[Number(btn.dataset.idx)];
+        if (row && row.zh) speak(row.zh, true);
+      }));
+      const hintBox = box.querySelector("#hintBox");
+      const btnHints = box.querySelector("#btnHints");
+      if (btnHints && hintBox) {
+        btnHints.addEventListener("click", () => { hintBox.hidden = !hintBox.hidden; });
+      }
       box.querySelector("#say").addEventListener("click", () => sendFree(npc));
       box.querySelector("#btnVocab").addEventListener("click", () => startVocabReview(npc));
       const micBtn = box.querySelector("#mic");
@@ -1429,14 +1495,17 @@ ${styleRule}`;
       talking = npc.id;
       said = null;
       note = "";
-      const opener = await ensurePinyin((npc.history && npc.history.length > 0) ? returnOpener(npc) : npc.opener);
-      current = opener;
+      syncUiFromHistory(npc);
       if (!npc.uiLog) npc.uiLog = [];
-      if (!npc.uiLog.length) pushUi(npc, "assistant", opener);
-      else {
-        const last = npc.uiLog[npc.uiLog.length - 1];
-        if (!(last && last.role === "assistant" && last.zh === opener.zh)) pushUi(npc, "assistant", opener);
+      let opener;
+      if (npc.uiLog.length) {
+        const lastNpc = [...npc.uiLog].reverse().find((m) => m.role === "assistant");
+        opener = await ensurePinyin(lastNpc || npc.opener);
+      } else {
+        opener = await ensurePinyin(npc.opener);
+        pushUi(npc, "assistant", opener);
       }
+      current = opener;
       srsExpose(current && current.zh);
       renderTalk();
     }
