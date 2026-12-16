@@ -1271,8 +1271,8 @@ ${styleRule}`;
           ${offerHtml}
         </div>
         <div class="sayrow">
-          <input id="free" placeholder="自己说一句…" ${busy ? "disabled" : ""}>
-          <button type="button" id="mic" title="Giữ để nói tiếng Trung" ${busy ? "disabled" : ""}><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z"/></svg></button>
+          <input id="free" placeholder="Tự gõ, hoặc giữ mic nói tiếng Trung…" ${busy ? "disabled" : ""}>
+          <button type="button" id="mic" aria-label="Giữ để nói tiếng Trung" title="Giữ để nói · chạm nhanh để bật/tắt" ${busy ? "disabled" : ""}><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z"/></svg></button>
           <button type="button" id="say" ${busy ? "disabled" : ""}>说</button>
         </div>
         <div class="rowbtns">
