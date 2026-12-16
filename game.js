@@ -1374,13 +1374,17 @@ ${styleRule}`;
     }
     function startVoice(npc) {
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR) { toast("Trình duyệt không hỗ trợ nhận diện giọng nói"); return; }
+      if (!SR) {
+        toast("Trình duyệt này chưa hỗ trợ mic. Dùng Chrome trên Android, hoặc gõ chữ.");
+        return;
+      }
       if (voiceHolding) return;
       voiceNpc = npc; voiceFinal = ""; voiceInterim = ""; voiceSent = false; voiceToggle = false;
       voiceRec = new SR();
       voiceRec.lang = "zh-CN";
       voiceRec.interimResults = true;
       voiceRec.continuous = true;
+      voiceRec.maxAlternatives = 1;
       voiceRec.onstart = () => { voiceHolding = true; paintMic(true); };
       voiceRec.onend = () => {
         voiceHolding = false; voiceToggle = false; paintMic(false);
@@ -1395,8 +1399,13 @@ ${styleRule}`;
         voiceRec = null; voiceNpc = null;
       };
       voiceRec.onerror = (e) => {
-        if (e.error === "not-allowed" || e.error === "service-not-allowed") toast("Cần cho phép dùng micro");
-        else if (e.error !== "aborted" && e.error !== "no-speech") toast("麦克风出错了");
+        if (e.error === "not-allowed" || e.error === "service-not-allowed") {
+          toast("Hãy cho phép micro trong trình duyệt");
+        } else if (e.error === "audio-capture") {
+          toast("Không mở được micro");
+        } else if (e.error !== "aborted" && e.error !== "no-speech") {
+          toast("Mic lỗi, hãy thử lại hoặc gõ chữ");
+        }
       };
       voiceRec.onresult = (e) => {
         let interim = "";
