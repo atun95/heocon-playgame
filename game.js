@@ -44,7 +44,6 @@
     }
     function closeOverlays(keep) {
       if (keep !== "talk") {
-        if (talking) stopVoice();
         talking = null;
         const talk = document.getElementById("talk");
         if (talk) talk.hidden = true;
@@ -1382,9 +1381,6 @@ ${styleRule}`;
           ${vi}
         </div>`;
       }).join("");
-      const choices = busy ? "" : npc.choices.map((c, i) =>
-        `<button type="button" data-i="${i}"><b>${escHtml(c.say.zh)}</b><small>${escHtml(c.say.py || fetchPinyin(c.say.zh))}</small></button>`
-      ).join("");
       const offers = busy ? [] : questOffersFor(npc.id);
       const offerHtml = offers.length
         ? `<div class="choices quest-offers">${offers.map((o) =>
@@ -1408,54 +1404,22 @@ ${styleRule}`;
           <div class="note">${escHtml(note || "")}</div>
           <div class="talktools">
             <button type="button" class="ghost" id="btnVocab" ${busy ? "disabled" : ""}>复习单词</button>
-            ${choices ? `<button type="button" class="ghost" id="btnHints" ${busy ? "disabled" : ""}>常用句</button>` : ""}
           </div>
-          <div class="choices hint-box" id="hintBox" hidden>${choices}</div>
           ${offerHtml}
           <div class="sayrow">
-            <input id="free" placeholder="${isAppleTouch() ? "中 / Việt / English · mic…" : "Nói tiếng Trung, Việt hoặc Anh…"}" ${busy ? "disabled" : ""}>
-            <button type="button" id="mic" aria-label="Mic" title="Mic" ${busy ? "disabled" : ""}><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z"/></svg></button>
+            <input id="free" placeholder="Nói tiếng Trung, Việt hoặc Anh…" ${busy ? "disabled" : ""}>
             <button type="button" id="say" ${busy ? "disabled" : ""}>说</button>
           </div>
-          ${isAppleTouch() ? `<p class="voicehint">iPhone: chạm mic, hoặc mic bàn phím rồi bấm 说</p>` : ""}
         </div>`;
       const logEl = box.querySelector("#chatlog");
       if (logEl) logEl.scrollTop = logEl.scrollHeight;
-      box.querySelectorAll("[data-i]").forEach((btn) => btn.addEventListener("click", () => pick(npc, Number(btn.dataset.i))));
       box.querySelectorAll("[data-q]").forEach((btn) => btn.addEventListener("click", () => acceptQuest(btn.dataset.q)));
       box.querySelectorAll(".hear-one").forEach((btn) => btn.addEventListener("click", () => {
         const row = display[Number(btn.dataset.idx)];
         if (row && row.zh) speak(row.zh, true);
       }));
-      const hintBox = box.querySelector("#hintBox");
-      const btnHints = box.querySelector("#btnHints");
-      if (btnHints && hintBox) {
-        btnHints.addEventListener("click", () => { hintBox.hidden = !hintBox.hidden; });
-      }
       box.querySelector("#say").addEventListener("click", () => sendFree(npc));
       box.querySelector("#btnVocab").addEventListener("click", () => startVocabReview(npc));
-      const micBtn = box.querySelector("#mic");
-      if (isAppleTouch()) {
-        micBtn.addEventListener("click", (e) => {
-          e.preventDefault();
-          if (voiceHolding) stopVoice();
-          else startVoice(npc);
-        });
-      } else {
-        micBtn.addEventListener("pointerdown", (e) => {
-          e.preventDefault();
-          try { micBtn.setPointerCapture(e.pointerId); } catch (err) {}
-          if (voiceHolding && voiceToggle) { stopVoice(); return; }
-          voiceDownAt = Date.now();
-          startVoice(npc);
-        });
-        ["pointerup", "pointercancel"].forEach((ev) => micBtn.addEventListener(ev, () => {
-          if (!voiceHolding || voiceToggle) return;
-          if (Date.now() - voiceDownAt < 350) { voiceToggle = true; return; }
-          stopVoice();
-        }));
-      }
-      micBtn.addEventListener("contextmenu", (e) => e.preventDefault());
       box.querySelector("#free").addEventListener("keydown", (e) => {
         if (e.key === "Enter") { e.preventDefault(); sendFree(npc); }
       });
@@ -1510,138 +1474,15 @@ ${styleRule}`;
       renderTalk();
     }
     function closeTalk() {
-      stopVoice();
       talking = null;
       pendingSrs = [];
       said = null;
       note = "";
       renderTalk();
     }
-    async function pick(npc, i) {
-      if (busy) return;
-      const c = npc.choices[i];
-      said = c.say;
-      current = await ensurePinyin(c.reply);
-      note = "";
-      addItem(c.item);
-      srsExpose(c.reply.zh);
-      questEvent("chat");
-      questEvent("chat_npc", { npc: npc.id });
-      appendTrainLog(npc, c.say.zh, c.reply.zh);
-      npc.history.push({ role: "user", content: c.say.zh });
-      npc.history.push({ role: "assistant", content: c.reply.zh });
-      if (npc.history.length > 16) npc.history.splice(0, npc.history.length - 16);
-      pushUi(npc, "user", c.say);
-      pushUi(npc, "assistant", current);
-      saveNpcMemory();
-      renderTalk();
-      speak(c.reply.zh);
-    }
-    // Voice: Android/Chrome giu mic; iPhone cham bat/tat + tat TTS truoc (Safari hay hong mic sau khi nghe NPC).
-    let voiceRec = null, voiceHolding = false, voiceNpc = null;
-    let voiceFinal = "", voiceInterim = "", voiceSent = false;
-    let voiceToggle = false, voiceDownAt = 0;
-    let voiceWatch = null;
     function isAppleTouch() {
       return /iPad|iPhone|iPod/.test(navigator.userAgent || "")
         || (navigator.platform === "MacIntel" && (navigator.maxTouchPoints || 0) > 1);
-    }
-    function paintMic(on) {
-      const m = document.getElementById("mic");
-      if (m) m.classList.toggle("rec", on);
-    }
-    function focusKeyboardDictation() {
-      const inp = document.getElementById("free");
-      if (inp) {
-        inp.focus();
-        try { inp.click(); } catch (e) {}
-      }
-      toast("Chạm mic trên bàn phím iPhone để nói, rồi bấm 说");
-    }
-    async function startVoice(npc) {
-      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR) {
-        if (isAppleTouch()) focusKeyboardDictation();
-        else toast("Trình duyệt này chưa hỗ trợ mic. Dùng Chrome, hoặc gõ chữ.");
-        return;
-      }
-      if (voiceHolding) return;
-      if (window.speechSynthesis) {
-        try { speechSynthesis.cancel(); } catch (e) {}
-        await new Promise((r) => setTimeout(r, isAppleTouch() ? 350 : 80));
-      }
-      voiceNpc = npc; voiceFinal = ""; voiceInterim = ""; voiceSent = false; voiceToggle = isAppleTouch();
-      const rec = new SR();
-      voiceRec = rec;
-      rec.lang = "zh-CN";
-      rec.interimResults = true;
-      rec.continuous = !isAppleTouch();
-      rec.maxAlternatives = 1;
-      rec.onstart = () => {
-        voiceHolding = true;
-        paintMic(true);
-        if (isAppleTouch()) toast("Đang nghe… nói tiếng Trung, chạm mic lần nữa để gửi");
-      };
-      rec.onend = () => {
-        if (voiceWatch) { clearTimeout(voiceWatch); voiceWatch = null; }
-        voiceHolding = false; paintMic(false);
-        const text = (voiceFinal + voiceInterim).trim();
-        voiceInterim = "";
-        const target = voiceNpc;
-        voiceRec = null; voiceNpc = null; voiceToggle = false;
-        if (text && target && !voiceSent) {
-          voiceSent = true;
-          const inp = document.getElementById("free");
-          if (inp) inp.value = text;
-          sendFree(target);
-        } else if (isAppleTouch() && target && !voiceSent && !text) {
-          focusKeyboardDictation();
-        }
-      };
-      rec.onerror = (e) => {
-        if (e.error === "not-allowed" || e.error === "service-not-allowed") {
-          toast("Hãy cho phép micro trong Cài đặt → Safari");
-        } else if (e.error === "audio-capture") {
-          toast("Không mở được micro");
-        } else if (e.error === "network") {
-          toast("Mic cần mạng. Thử lại hoặc gõ chữ.");
-        } else if (e.error !== "aborted" && e.error !== "no-speech") {
-          if (isAppleTouch()) focusKeyboardDictation();
-          else toast("Mic lỗi, hãy thử lại hoặc gõ chữ");
-        }
-      };
-      rec.onresult = (e) => {
-        let interim = "";
-        for (let i = e.resultIndex; i < e.results.length; i++) {
-          const r = e.results[i];
-          const t = r[0].transcript;
-          if (r.isFinal) voiceFinal += t; else interim += t;
-        }
-        voiceInterim = interim;
-        const inp = document.getElementById("free");
-        if (inp) inp.value = (voiceFinal + interim).trim();
-        if (isAppleTouch() && e.results[e.results.length - 1].isFinal && (voiceFinal + interim).trim()) {
-          try { rec.stop(); } catch (err) {}
-        }
-      };
-      try {
-        rec.start();
-        voiceWatch = setTimeout(() => {
-          if (voiceRec === rec && voiceHolding) {
-            try { rec.stop(); } catch (err) {}
-          }
-        }, isAppleTouch() ? 12000 : 30000);
-      } catch (e) {
-        voiceRec = null;
-        if (isAppleTouch()) focusKeyboardDictation();
-        else toast("Không mở được micro");
-      }
-    }
-    function stopVoice() {
-      if (voiceWatch) { clearTimeout(voiceWatch); voiceWatch = null; }
-      if (voiceRec) {
-        try { voiceRec.stop(); } catch (e) {}
-      }
     }
     // Pinyin cuc bo (pinyin-pro): luon co dong py duoi cau Han, khong can goi mang.
     let pinyinFn = null;
@@ -1775,11 +1616,10 @@ ${styleRule}`;
     }
     function speak(text, force) {
       // Chi doc dong chu Han dau tien — cat bo pinyin/tieng Viet neu lo vao.
-      // iPhone: tu dong doc (TTS) de dang lam hong mic Safari, nen chi doc khi bam 听.
+      // iPhone: chi doc khi bam 听 (tranh TTS tu dong).
       if (isAppleTouch() && !force) return;
       const zh = String(text || "").split("\n")[0].replace(/[^\u4e00-\u9fff\u3400-\u4dbf，。！？、；：（）“”‘’…—·\s0-9]/g, "").trim();
       if (!window.speechSynthesis || !zh || zh === "……") return;
-      if (voiceHolding) stopVoice();
       const u = new SpeechSynthesisUtterance(zh);
       u.lang = "zh-CN";
       u.rate = 0.86;
