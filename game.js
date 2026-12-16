@@ -44,9 +44,10 @@
     }
     function closeOverlays(keep) {
       if (keep !== "talk") {
+        stopVoice();
         talking = null;
         const talk = document.getElementById("talk");
-        if (talk) talk.hidden = true;
+        if (talk) { talk.hidden = true; talk.classList.remove("talk-compose"); }
       }
       if (keep !== "quest") {
         const q = document.getElementById("questPanel");
@@ -1332,12 +1333,32 @@ ${styleRule}`;
         });
       });
     }
+    function vocabClue(word) {
+      if (!word) return "";
+      if (word.vi && word.vi !== word.zh) return String(word.vi);
+      if (word.en && word.en !== word.zh) return String(word.en);
+      if (typeof HSK_WORDS !== "undefined") {
+        for (const lvl of [1, 2, 3, 4]) {
+          const hit = (HSK_WORDS[lvl] || []).find((w) => w.zh === word.zh);
+          if (hit?.vi && hit.vi !== hit.zh) return hit.vi;
+          if (hit?.en && hit.en !== hit.zh) return hit.en;
+        }
+      }
+      return "";
+    }
     function startVocabReview(npc) {
       if (busy) return;
       const h = hskLevel();
       const bank = (typeof HSK_WORDS !== "undefined" && HSK_WORDS[h]) ? HSK_WORDS[h] : [];
       const due = srsDueWords(1);
-      const word = due[0] || bank[Math.floor(Math.random() * Math.max(1, bank.length))] || { zh: "你好", py: "nǐ hǎo", vi: "xin chào", en: "hello" };
+      let word = due[0] || bank[Math.floor(Math.random() * Math.max(1, bank.length))] || { zh: "你好", py: "nǐ hǎo", vi: "xin chào", en: "hello" };
+      const clue = vocabClue(word);
+      // Neu hang hoa khong co VI/EN, uu tien lay tu HSK bank cung chu.
+      if (!clue && bank.length) {
+        const alt = bank.find((w) => vocabClue(w)) || bank[Math.floor(Math.random() * bank.length)];
+        if (alt) word = alt;
+      }
+      const gloss = vocabClue(word) || word.en || "hello";
       const data = srsLoad();
       if (!data[word.zh]) {
         data[word.zh] = { s: 0, due: Date.now(), tries: 0 };
@@ -1345,9 +1366,9 @@ ${styleRule}`;
       }
       pendingSrs = [word];
       const ask = L(
-        `我们复习一个词。这个用中文怎么说：${word.vi || word.en || word.zh}？`,
-        `Wǒmen fùxí yí gè cí. Zhège yòng Zhōngwén zěnme shuō: ${word.vi || word.en || word.zh}?`,
-        `Chúng ta ôn một từ. Tiếng Trung nói thế nào: ${word.vi || word.en || word.zh}?`
+        `我们复习一个词。用中文怎么说「${gloss}」？`,
+        `Wǒmen fùxí yí gè cí. Yòng Zhōngwén zěnme shuō 「${gloss}」?`,
+        `Ôn từ: tiếng Trung của「${gloss}」là gì?`
       );
       said = null;
       note = `复习 · HSK${h}`;
@@ -1357,6 +1378,15 @@ ${styleRule}`;
       speak(ask.zh, true);
     }
 
+    function isMobileTalkUi() {
+      return window.matchMedia("(max-width: 700px)").matches || isAppleTouch();
+    }
+    function exitTalkCompose() {
+      const box = document.getElementById("talk");
+      if (box) box.classList.remove("talk-compose");
+      const free = document.getElementById("free");
+      if (free) free.blur();
+    }
     function renderTalk() {
       const box = document.getElementById("talk");
       if (!talking) { box.hidden = true; box.classList.remove("talk-compose"); return; }
@@ -1365,7 +1395,8 @@ ${styleRule}`;
       const prevFree = document.getElementById("free");
       const keepFocus = !!(prevFree && document.activeElement === prevFree);
       const keepVal = prevFree ? prevFree.value : "";
-      const keepCompose = keepFocus || box.classList.contains("talk-compose") || document.body.classList.contains("kb-open");
+      const keepCompose = keepFocus || box.classList.contains("talk-compose");
+      const showMic = !isMobileTalkUi();
       const line = withPinyin(current) || { zh: "", py: "", vi: "" };
       current = line;
       syncUiFromHistory(npc);
@@ -1408,6 +1439,7 @@ ${styleRule}`;
               <span class="talksub">${escHtml(npc.stall)} · HSK${hskLevel()}</span>
             </div>
           </div>
+          <button type="button" class="ghost" id="btnComposeBack">返回</button>
           <button type="button" class="ghost" id="leave">关闭</button>
         </div>
         <div class="scroll chatlog" id="chatlog">${bubbles}</div>
@@ -1419,6 +1451,7 @@ ${styleRule}`;
           ${offerHtml}
           <div class="sayrow">
             <input id="free" placeholder="Nói tiếng Trung, Việt hoặc Anh…" autocomplete="off" enterkeyhint="send" ${busy ? "disabled" : ""}>
+            ${showMic ? `<button type="button" id="mic" aria-label="Mic" title="Mic" ${busy ? "disabled" : ""}><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z"/></svg></button>` : ""}
             <button type="button" id="say" ${busy ? "disabled" : ""}>说</button>
           </div>
         </div>`;
@@ -1431,6 +1464,10 @@ ${styleRule}`;
       }));
       box.querySelector("#say").addEventListener("click", () => sendFree(npc));
       box.querySelector("#btnVocab").addEventListener("click", () => startVocabReview(npc));
+      box.querySelector("#btnComposeBack").addEventListener("click", (e) => {
+        e.preventDefault();
+        exitTalkCompose();
+      });
       const free = box.querySelector("#free");
       free.value = keepVal;
       free.addEventListener("keydown", (e) => {
@@ -1440,13 +1477,22 @@ ${styleRule}`;
         box.classList.add("talk-compose");
         if (logEl) logEl.scrollTop = logEl.scrollHeight;
       });
-      free.addEventListener("blur", () => {
-        setTimeout(() => {
-          if (document.activeElement === free) return;
-          if (document.activeElement && document.activeElement.id === "say") return;
-          box.classList.remove("talk-compose");
-        }, 180);
-      });
+      const micBtn = box.querySelector("#mic");
+      if (micBtn) {
+        micBtn.addEventListener("pointerdown", (e) => {
+          e.preventDefault();
+          try { micBtn.setPointerCapture(e.pointerId); } catch (err) {}
+          if (voiceHolding && voiceToggle) { stopVoice(); return; }
+          voiceDownAt = Date.now();
+          startVoice(npc);
+        });
+        ["pointerup", "pointercancel"].forEach((ev) => micBtn.addEventListener(ev, () => {
+          if (!voiceHolding || voiceToggle) return;
+          if (Date.now() - voiceDownAt < 350) { voiceToggle = true; return; }
+          stopVoice();
+        }));
+        micBtn.addEventListener("contextmenu", (e) => e.preventDefault());
+      }
       box.querySelector("#leave").addEventListener("click", closeTalk);
       if (keepFocus && !busy) {
         free.focus();
@@ -1502,15 +1548,94 @@ ${styleRule}`;
       renderTalk();
     }
     function closeTalk() {
+      stopVoice();
       talking = null;
       pendingSrs = [];
       said = null;
       note = "";
       renderTalk();
     }
+    // Mic chi dung tren desktop (mobile/iPhone an).
+    let voiceRec = null, voiceHolding = false, voiceNpc = null;
+    let voiceFinal = "", voiceInterim = "", voiceSent = false;
+    let voiceToggle = false, voiceDownAt = 0;
+    let voiceWatch = null;
     function isAppleTouch() {
       return /iPad|iPhone|iPod/.test(navigator.userAgent || "")
         || (navigator.platform === "MacIntel" && (navigator.maxTouchPoints || 0) > 1);
+    }
+    function paintMic(on) {
+      const m = document.getElementById("mic");
+      if (m) m.classList.toggle("rec", on);
+    }
+    async function startVoice(npc) {
+      if (isMobileTalkUi()) return;
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        toast("Trình duyệt này chưa hỗ trợ mic. Dùng Chrome, hoặc gõ chữ.");
+        return;
+      }
+      if (voiceHolding) return;
+      if (window.speechSynthesis) {
+        try { speechSynthesis.cancel(); } catch (e) {}
+        await new Promise((r) => setTimeout(r, 80));
+      }
+      voiceNpc = npc; voiceFinal = ""; voiceInterim = ""; voiceSent = false; voiceToggle = false;
+      const rec = new SR();
+      voiceRec = rec;
+      rec.lang = "zh-CN";
+      rec.interimResults = true;
+      rec.continuous = true;
+      rec.maxAlternatives = 1;
+      rec.onstart = () => { voiceHolding = true; paintMic(true); };
+      rec.onend = () => {
+        if (voiceWatch) { clearTimeout(voiceWatch); voiceWatch = null; }
+        voiceHolding = false; paintMic(false);
+        const text = (voiceFinal + voiceInterim).trim();
+        voiceInterim = "";
+        const target = voiceNpc;
+        voiceRec = null; voiceNpc = null; voiceToggle = false;
+        if (text && target && !voiceSent) {
+          voiceSent = true;
+          const inp = document.getElementById("free");
+          if (inp) inp.value = text;
+          sendFree(target);
+        }
+      };
+      rec.onerror = (e) => {
+        if (e.error === "not-allowed" || e.error === "service-not-allowed") toast("Hãy cho phép micro trong trình duyệt");
+        else if (e.error === "audio-capture") toast("Không mở được micro");
+        else if (e.error === "network") toast("Mic cần mạng. Thử lại hoặc gõ chữ.");
+        else if (e.error !== "aborted" && e.error !== "no-speech") toast("Mic lỗi, hãy thử lại hoặc gõ chữ");
+      };
+      rec.onresult = (e) => {
+        let interim = "";
+        for (let i = e.resultIndex; i < e.results.length; i++) {
+          const r = e.results[i];
+          const t = r[0].transcript;
+          if (r.isFinal) voiceFinal += t; else interim += t;
+        }
+        voiceInterim = interim;
+        const inp = document.getElementById("free");
+        if (inp) inp.value = (voiceFinal + interim).trim();
+      };
+      try {
+        rec.start();
+        voiceWatch = setTimeout(() => {
+          if (voiceRec === rec && voiceHolding) {
+            try { rec.stop(); } catch (err) {}
+          }
+        }, 30000);
+      } catch (e) {
+        voiceRec = null;
+        toast("Không mở được micro");
+      }
+    }
+    function stopVoice() {
+      if (voiceWatch) { clearTimeout(voiceWatch); voiceWatch = null; }
+      if (voiceRec) {
+        try { voiceRec.stop(); } catch (e) {}
+      }
     }
     // Pinyin cuc bo (pinyin-pro): luon co dong py duoi cau Han, khong can goi mang.
     let pinyinFn = null;
@@ -1648,6 +1773,7 @@ ${styleRule}`;
       if (isAppleTouch() && !force) return;
       const zh = String(text || "").split("\n")[0].replace(/[^\u4e00-\u9fff\u3400-\u4dbf，。！？、；：（）“”‘’…—·\s0-9]/g, "").trim();
       if (!window.speechSynthesis || !zh || zh === "……") return;
+      if (voiceHolding) stopVoice();
       const u = new SpeechSynthesisUtterance(zh);
       u.lang = "zh-CN";
       u.rate = 0.86;
@@ -2413,6 +2539,17 @@ ${styleRule}`;
     function syncViewport() {
       const app = document.getElementById("app");
       const narrow = window.matchMedia("(max-width: 700px)").matches;
+      const talkOpen = !!(talking && document.getElementById("talk") && !document.getElementById("talk").hidden);
+      // Dang noi chuyen NPC: chi dung compose trong #talk, khong pha layout ngoai.
+      if (talkOpen) {
+        app.style.height = "";
+        app.style.maxHeight = "";
+        document.body.classList.remove("kb-open");
+        const talk = document.getElementById("talk");
+        const onFree = !!(document.activeElement && document.activeElement.id === "free");
+        if (talk && onFree) talk.classList.add("talk-compose");
+        return;
+      }
       if (!narrow || !window.visualViewport) {
         app.style.height = "";
         app.style.maxHeight = "";
@@ -2423,11 +2560,6 @@ ${styleRule}`;
       const focusedInput = document.activeElement && document.activeElement.matches && document.activeElement.matches("#chatInput, #free");
       const kbOpen = vv.height < window.innerHeight * 0.78 || !!focusedInput;
       document.body.classList.toggle("kb-open", kbOpen);
-      const talk = document.getElementById("talk");
-      if (talk && !talk.hidden && talking) {
-        const onFree = !!(document.activeElement && document.activeElement.id === "free");
-        talk.classList.toggle("talk-compose", onFree);
-      }
       if (kbOpen) {
         const h = Math.max(200, Math.floor(vv.height - 8));
         app.style.height = h + "px";
