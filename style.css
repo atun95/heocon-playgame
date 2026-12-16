@@ -141,8 +141,9 @@
       width: 46px; height: 46px; border-radius: 50%; font-size: 18px;
       box-shadow: 0 3px 0 var(--ink); background: #fff;
     }
-    .zhrow .zh { display: inline; }
-    .zhrow #hear { display: inline-block; margin-left: 6px; vertical-align: middle; padding: 0 8px; border-radius: 999px; }
+    .zhrow { display: flex; align-items: flex-start; gap: 8px; flex-wrap: wrap; }
+    .zhrow .zh { flex: 1; min-width: 0; }
+    .zhrow #hear { flex: none; margin-top: 2px; padding: 0 8px; border-radius: 999px; }
     #pad button:nth-child(1) { grid-area: u; }
     #pad button:nth-child(2) { grid-area: l; }
     #pad button:nth-child(3) { grid-area: d; }
@@ -171,7 +172,10 @@
     .who strong { font-size: 16px; }
     .said { font-size: 14px; color: #3b5f8a; font-weight: 700; margin-bottom: 4px; }
     .zh { font-size: 22px; font-weight: 800; line-height: 1.35; }
-    .py { color: #8a6a45; font-size: 14px; }
+    .py {
+      color: #8a6a45; font-size: 15px; font-weight: 700; line-height: 1.45;
+      margin: 2px 0 6px; min-height: 1.2em;
+    }
     .vi { font-size: 14px; }
     .choices { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
     .choices button, #say, #mic, #menu button {

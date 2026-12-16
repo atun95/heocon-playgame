@@ -1234,11 +1234,12 @@ ${styleRule}`;
       const box = document.getElementById("talk");
       if (!talking) { box.hidden = true; return; }
       const npc = npcs.find((n) => n.id === talking);
-      const line = current;
+      const line = withPinyin(current) || { zh: "", py: "", vi: "" };
+      current = line;
       const vi = settings.showVi && line.vi ? `<div class="vi">${line.vi}</div>` : "";
       const saidHtml = said ? `<div class="said">你：${said.zh}</div>` : "";
       const choices = busy ? "" : npc.choices.map((c, i) =>
-        `<button type="button" data-i="${i}"><b>${c.say.zh}</b><small>${c.say.py}</small></button>`
+        `<button type="button" data-i="${i}"><b>${c.say.zh}</b><small>${c.say.py || fetchPinyin(c.say.zh)}</small></button>`
       ).join("");
       const offers = busy ? [] : questOffersFor(npc.id);
       const offerHtml = offers.length
@@ -1256,7 +1257,7 @@ ${styleRule}`;
           </div>
           ${saidHtml}
           <div class="zhrow">
-            <div class="zh" id="zh">${line.zh}</div>
+            <div class="zh" id="zh">${line.zh || ""}</div>
             <button type="button" class="ghost" id="hear">听</button>
           </div>
           <div class="py">${line.py || ""}</div>
@@ -1324,12 +1325,12 @@ ${styleRule}`;
       if (basket.length > 0) return L("哎呀，又来啦！看你拎了不少东西，还缺啥？", "Āiyā, yòu lái la! Kàn nǐ līn le bùshǎo dōngxi, hái quē shá?", "Ối, lại tới rồi! Thấy cậu xách nhiều đồ rồi, còn thiếu gì nữa?");
       return L("又来啦！随便看看，想聊点啥？", "Yòu lái la! Suíbiàn kànkan, xiǎng liáo diǎn shá?", "Lại tới rồi! Cứ xem tự nhiên, muốn hỏi gì không?");
     }
-    function openTalk(npc) {
+    async function openTalk(npc) {
       if (dist(player, npc) > 74) { toast("走近一点"); return; }
       talking = npc.id;
       said = null;
       note = "";
-      current = (npc.history && npc.history.length > 0) ? returnOpener(npc) : npc.opener;
+      current = await ensurePinyin((npc.history && npc.history.length > 0) ? returnOpener(npc) : npc.opener);
       srsExpose(current && current.zh);
       renderTalk();
     }
@@ -1341,11 +1342,11 @@ ${styleRule}`;
       note = "";
       renderTalk();
     }
-    function pick(npc, i) {
+    async function pick(npc, i) {
       if (busy) return;
       const c = npc.choices[i];
       said = c.say;
-      current = c.reply;
+      current = await ensurePinyin(c.reply);
       note = "";
       addItem(c.item);
       srsExpose(c.reply.zh);
@@ -1413,8 +1414,51 @@ ${styleRule}`;
     function stopVoice() {
       if (voiceHolding && voiceRec) { try { voiceRec.stop(); } catch (e) {} }
     }
-    // Khong goi LLM rieng de lay pinyin — de chay nhanh va khong dot han muc.
-    async function fetchPinyin() { return ""; }
+    // Pinyin cuc bo (pinyin-pro): luon co dong py duoi cau Han, khong can goi mang.
+    let pinyinFn = null;
+    let pinyinLoading = null;
+    function loadPinyinLib() {
+      if (pinyinFn) return Promise.resolve(pinyinFn);
+      if (pinyinLoading) return pinyinLoading;
+      pinyinLoading = import("https://cdn.jsdelivr.net/npm/pinyin-pro@3.26.0/+esm")
+        .then((mod) => {
+          pinyinFn = mod.pinyin || (mod.default && mod.default.pinyin) || mod.default || null;
+          return pinyinFn;
+        })
+        .catch(() => {
+          pinyinFn = null;
+          return null;
+        });
+      return pinyinLoading;
+    }
+    loadPinyinLib().then(() => {
+      if (talking && current && current.zh && !(current.py && String(current.py).trim())) {
+        current = withPinyin(current);
+        renderTalk();
+      }
+    });
+    function fetchPinyin(zh) {
+      const text = String(zh || "").trim();
+      if (!text || text === "……" || typeof pinyinFn !== "function") return "";
+      try {
+        return String(pinyinFn(text, { toneType: "symbol", type: "string", nonZh: "consecutive" }) || "")
+          .replace(/\s+/g, " ")
+          .trim()
+          .slice(0, 300);
+      } catch (e) { return ""; }
+    }
+    function withPinyin(line) {
+      if (!line || !line.zh) return line;
+      if (line.py && String(line.py).trim()) return line;
+      const py = fetchPinyin(line.zh);
+      return py ? { ...line, py } : line;
+    }
+    async function ensurePinyin(line) {
+      if (!line || !line.zh) return line;
+      if (line.py && String(line.py).trim()) return line;
+      await loadPinyinLib();
+      return withPinyin(line);
+    }
     // Co hoi cuoi: prompt ngan qua free.ai (nhanh), khong cho Pollinations.
     async function lastChanceReply(npc, text) {
       try {
@@ -1482,9 +1526,7 @@ ${styleRule}`;
             : "网上没连上，先用现成的话。";
         }
       }
-      if (ans.line && ans.line.zh && !ans.line.py) {
-        ans.line.py = await fetchPinyin(ans.line.zh);
-      }
+      if (ans.line && ans.line.zh) ans.line = await ensurePinyin(ans.line);
       // Moi nguon tra loi (LLM / fallback / localReply) deu ghi vao history
       // de NPC nho ngu canh — truoc day fallback khong ghi nen de lac de.
       npc.history.push({ role: "user", content: text });
