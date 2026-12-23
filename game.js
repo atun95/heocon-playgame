@@ -27,20 +27,42 @@
       try {
         const s = JSON.parse(localStorage.getItem("cho-llm-v1") || "{}");
         const hsk = Math.min(4, Math.max(1, Number(s.hsk) || 2));
-        return { showVi: !!s.showVi, hsk };
+        return { showVi: !!s.showVi, hsk, levelSet: !!s.levelSet };
       } catch (e) {
-        return { showVi: false, hsk: 2 };
+        return { showVi: false, hsk: 2, levelSet: false };
       }
+    }
+    function persistSettings() {
+      localStorage.setItem("cho-llm-v1", JSON.stringify({
+        showVi: !!settings.showVi,
+        hsk: hskLevel(),
+        levelSet: !!settings.levelSet
+      }));
     }
     function saveSettings() {
       settings.showVi = document.getElementById("showVi").checked;
       settings.hsk = Math.min(4, Math.max(1, Number(document.getElementById("hskLevel").value) || 2));
-      localStorage.setItem("cho-llm-v1", JSON.stringify(settings));
+      settings.levelSet = true;
+      persistSettings();
       document.getElementById("menu").hidden = true;
       srsVocab = null;
       questData = null;
+      ensureDayMissions(true);
       refreshQuests();
       toast("已保存 · HSK" + settings.hsk);
+    }
+    function setHskLevel(level, opts) {
+      opts = opts || {};
+      settings.hsk = Math.min(4, Math.max(1, Number(level) || 1));
+      settings.levelSet = true;
+      persistSettings();
+      const sel = document.getElementById("hskLevel");
+      if (sel) sel.value = String(settings.hsk);
+      srsVocab = null;
+      questData = null;
+      ensureDayMissions(true);
+      refreshQuests();
+      if (!opts.silent) toast("已选择 HSK" + settings.hsk + " · 今天有新任务");
     }
     function closeOverlays(keep) {
       if (keep !== "talk") {
@@ -478,9 +500,13 @@
         goScene(door);
       }
     }
+    function isLevelGateOpen() {
+      const g = document.getElementById("levelGate");
+      return !!(g && !g.hidden);
+    }
     function placeNear() {
       const btn = document.getElementById("btnNear");
-      const hit = account && !talking && !isChatOpen() ? nearest() : null;
+      const hit = account && !talking && !isChatOpen() && !isLevelGateOpen() ? nearest() : null;
       if (!hit) { btn.hidden = true; return; }
       const n = hit.target;
       const p = worldToScreen(n.x, n.y - 8);
@@ -495,7 +521,7 @@
     function loop(now) {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
-      if (account && !talking) {
+      if (account && !talking && !isLevelGateOpen()) {
         let vx = 0, vy = 0;
         if (keys.ArrowLeft) vx -= 1;
         if (keys.ArrowRight) vx += 1;
@@ -513,7 +539,7 @@
         } else player.walk = 0;
       }
       moveWalkers(dt);
-      if (account && !talking) checkDoor(dt);
+      if (account && !talking && !isLevelGateOpen()) checkDoor(dt);
       others.forEach((p) => {
         p.x += (p.tx - p.x) * Math.min(1, dt * 8);
         p.y += (p.ty - p.y) * Math.min(1, dt * 8);
@@ -522,7 +548,12 @@
       const hit = nearest();
       nearId = hit ? hit.target.id : null;
       const narrow = window.matchMedia("(max-width: 700px)").matches;
-      document.getElementById("controls").hidden = !!(talking || (narrow && isChatOpen()));
+      document.getElementById("controls").hidden = !!(talking || isLevelGateOpen() || (narrow && isChatOpen()));
+      const hud = document.getElementById("missionHud");
+      if (hud && !hud.dataset.forceHide) {
+        if (talking || isLevelGateOpen() || isChatOpen()) hud.style.visibility = "hidden";
+        else hud.style.visibility = "";
+      }
       draw();
       placeNear();
       requestAnimationFrame(loop);
@@ -542,6 +573,7 @@
       if (!item) return;
       basket.push(item);
       questEvent("buy", { scene: sceneId, item });
+      questEvent("buy_scene", { scene: sceneId, item });
       if (account) {
         if (!npcMemory.profile.bought.includes(item)) {
           npcMemory.profile.bought.push(item);
@@ -1203,7 +1235,7 @@ ${ok
       "其余", "其他", "别的", "另外", "此外", "并且", "要么", "以便", "以免", "免得"
     ];
     let questData = null, questDataKey = "";
-    function questKey() { return "cho-quests-v3:" + (myAccountKey() || "guest") + ":h" + hskLevel(); }
+    function questKey() { return "cho-quests-v4:" + (myAccountKey() || "guest") + ":h" + hskLevel(); }
     function questLoad() {
       const k = questKey();
       if (questData && questDataKey === k) return questData;
@@ -1214,6 +1246,23 @@ ${ok
     function questSave() {
       try { localStorage.setItem(questKey(), JSON.stringify(questData || {})); } catch (e) {}
       refreshQuests();
+    }
+    // Nhiem vu trong ngay tu dong giao (khong can di nhan)
+    function ensureDayMissions(forceNew) {
+      if (!settings.levelSet) return;
+      const data = questLoad();
+      let changed = false;
+      questInstances().forEach((inst) => {
+        if (!data[inst.key]) {
+          data[inst.key] = { st: 1, p: 0, seen: {} };
+          changed = true;
+        } else if (forceNew && data[inst.key].st === 0) {
+          data[inst.key].st = 1;
+          changed = true;
+        }
+      });
+      if (changed) questSave();
+      else refreshQuests();
     }
     // Chon ngau nhien co dinh theo ngay/tuan (seeded)
     function hashStr(s) {
@@ -1315,16 +1364,59 @@ ${ok
       const row = (inst) => {
         const st = questSt(data, inst);
         const spot = NPC_SPOTS[inst.tpl.giver] || ["", ""];
-        const status = st.st === 2 ? "✅" : st.st === 1 ? `${st.p}/${inst.tpl.n}` : `📍${spot[0]}`;
-        return `<div class="quest ${st.st === 2 ? "done" : st.st === 1 ? "act" : ""}"><div class="q-top"><b>${st.st === 2 ? "✅ " : ""}${inst.tpl.zh}</b><em>${status}</em></div><span>${inst.tpl.vi} · ${spot[1]}找${npcName(inst.tpl.giver)}</span></div>`;
+        const tip = inst.tpl.tip || spot[0];
+        const status = st.st === 2 ? "✅" : st.st === 1 ? `${st.p}/${inst.tpl.n}` : "待开始";
+        return `<div class="quest ${st.st === 2 ? "done" : st.st === 1 ? "act" : ""}"><div class="q-top"><b>${st.st === 2 ? "✅ " : "🎯 "}${inst.tpl.zh}</b><em>${status}</em></div><span>${inst.tpl.vi}</span><span>📍 ${tip} · 找${npcName(inst.tpl.giver)}</span></div>`;
       };
       const day = questInstances().filter(questUnlocked);
       const cnt = day.filter((i) => questSt(data, i).st === 2).length;
       el.innerHTML =
         `<div class="quest-sec">HSK${hskLevel()} · 今日任务 · ${cnt}/${day.length || 0}</div>` +
         (day.length ? day.map(row).join("") : `<div class="quest">暂无任务</div>`);
+      renderMissionHud();
+    }
+    function renderMissionHud() {
+      const hud = document.getElementById("missionHud");
+      if (!hud) return;
+      if (!account || !settings.levelSet) { hud.hidden = true; return; }
+      const data = questLoad();
+      const act = questInstances().filter((i) => questUnlocked(i) && questSt(data, i).st === 1);
+      if (!act.length) {
+        const done = questInstances().filter((i) => questSt(data, i).st === 2);
+        if (done.length) {
+          hud.innerHTML = `<b>今日任务完成！</b><small>Có thể mở 任务 xem lại · hoặc đổi HSK trong 设置</small>`;
+          hud.hidden = false;
+        } else hud.hidden = true;
+        return;
+      }
+      const cur = act[0];
+      const st = questSt(data, cur);
+      const tip = cur.tpl.tip || (NPC_SPOTS[cur.tpl.giver] || ["", ""])[0];
+      hud.innerHTML = `<b>任务 ${st.p}/${cur.tpl.n} · ${cur.tpl.zh}</b><small>${cur.tpl.vi} · ${tip}</small>`;
+      hud.hidden = false;
     }
     function refreshQuests() { renderQuests(); }
+
+    function showLevelGate(force) {
+      const gate = document.getElementById("levelGate");
+      if (!gate) return;
+      if (!force && settings.levelSet) { gate.hidden = true; return; }
+      closeOverlays("menu");
+      document.getElementById("menu").hidden = true;
+      gate.hidden = false;
+    }
+    function hideLevelGate() {
+      const gate = document.getElementById("levelGate");
+      if (gate) gate.hidden = true;
+    }
+    function maybeAskLevel() {
+      if (!account) { hideLevelGate(); return; }
+      if (!settings.levelSet) showLevelGate(true);
+      else {
+        hideLevelGate();
+        ensureDayMissions(false);
+      }
+    }
     function logTrainPair(npc, q, a) {
       const token = localStorage.getItem(SESSION_KEY);
       if (!token || !q || !a) return;
@@ -2025,6 +2117,22 @@ ${ok
     });
     document.getElementById("closeSet").addEventListener("click", () => { document.getElementById("menu").hidden = true; });
     document.getElementById("saveSet").addEventListener("click", saveSettings);
+    document.getElementById("btnReaskLevel").addEventListener("click", () => {
+      document.getElementById("menu").hidden = true;
+      showLevelGate(true);
+    });
+    document.getElementById("levelPicks").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-hsk]");
+      if (!btn) return;
+      setHskLevel(btn.dataset.hsk);
+      hideLevelGate();
+      const qp = document.getElementById("questPanel");
+      if (qp) {
+        closeOverlays("quest");
+        qp.hidden = false;
+        refreshQuests();
+      }
+    });
 
     window.addEventListener("keydown", (e) => {
       const typing = e.target && e.target.matches && e.target.matches("input, textarea");
@@ -2688,6 +2796,7 @@ ${ok
       startRoomRealtime();
       chatJoined = false;
       showAccount();
+      maybeAskLevel();
     }
     function showGate(which) {
       document.getElementById("gateForm").hidden = which !== "login";
@@ -2735,6 +2844,9 @@ ${ok
       resetNpcMemoryState();
       closeTalk();
       clearChat();
+      hideLevelGate();
+      const hud = document.getElementById("missionHud");
+      if (hud) hud.hidden = true;
       showAccount();
     });
     window.addEventListener("pagehide", () => { if (account) leavePlace(); });

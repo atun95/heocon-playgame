@@ -44,15 +44,36 @@
           <button type="submit">发送</button>
         </form>
       </div>
+      <div id="missionHud" hidden></div>
       <div id="questPanel" hidden>
         <div class="chathead">
-          <strong>任务 · Nhiệm vụ</strong>
+          <strong>今日任务 · Nhiệm vụ hôm nay</strong>
           <button type="button" class="ghost" id="questClose">关闭</button>
         </div>
         <div id="questList"></div>
       </div>
       <div id="talk" hidden></div>
       <div id="toast" hidden></div>
+      <div id="levelGate" hidden>
+        <div class="level-card">
+          <div class="who">
+            <div class="face" style="box-shadow: inset 0 -8px 0 #f2a2c0"><i class="l"></i><i class="r"></i><b style="background:#3a2a22"></b></div>
+            <div>
+              <strong>小安</strong>
+              <span class="talksub">导游 · hướng dẫn viên</span>
+            </div>
+          </div>
+          <p class="zh">你好！欢迎来玩。你的汉语是几级？</p>
+          <p class="py">Nǐ hǎo! Huānyíng lái wán. Nǐ de Hànyǔ shì jǐ jí?</p>
+          <p class="vi">Chào bạn! Game sẽ theo trình độ của bạn — chọn mức HSK nhé.</p>
+          <div class="level-picks" id="levelPicks">
+            <button type="button" data-hsk="1"><b>HSK 1</b><small>Mới bắt đầu · câu rất ngắn</small></button>
+            <button type="button" data-hsk="2"><b>HSK 2</b><small>Biết chào hỏi, mua bán cơ bản</small></button>
+            <button type="button" data-hsk="3"><b>HSK 3</b><small>Nói chuyện tự do hơn</small></button>
+            <button type="button" data-hsk="4"><b>HSK 4</b><small>Nhiệm vụ dài, từ khó hơn</small></button>
+          </div>
+        </div>
+      </div>
       <div id="menu" hidden>
         <h3>设置</h3>
         <label>Mức HSK
@@ -64,8 +85,9 @@
           </select>
         </label>
         <label><input type="checkbox" id="showVi"> Hiện nghĩa tiếng Việt</label>
-        <p class="note">Đổi HSK sẽ đổi độ khó lời NPC và nhiệm vụ trong ngày.</p>
+        <p class="note">Đổi HSK sẽ đổi độ khó lời NPC và nhiệm vụ trong ngày. Có thể hỏi lại trình độ từ đây.</p>
         <button type="button" id="saveSet">保存 / Lưu</button>
+        <button type="button" class="ghost" id="btnReaskLevel">重新选择级别</button>
         <button type="button" class="ghost" id="closeSet">关闭</button>
       </div>
     </div>
