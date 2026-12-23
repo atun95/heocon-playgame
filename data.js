@@ -1181,42 +1181,42 @@
       ]
     };
 
-    // Nhiem vu theo HSK — kieu di lam viec: den cho X mua Y / noi chuyen / hoi gia...
+    // Nhiem vu theo HSK — moi lan chi 1 viec; loi goi gan gui voi ban (ban / 你)
     // ev: buy(+item/scene) / chat / chat_npc / visit / srs_ok / price / hsk2 / buy_scene
     const DAILY_POOL = [
-      // HSK1 — viec ngan, 1 buoc
-      { id: "m1-hi", hsk: 1, giver: "mei", zh: "跟人说「你好」", vi: "Nói「你好」với ai đó", tip: "在市场找人打招呼", ev: "chat", n: 1, rw: "称号·会打招呼" },
-      { id: "m1-veg", hsk: 1, giver: "veg", zh: "去菜摊买青菜", vi: "Đến quầy rau mua cải xanh", tip: "菜市场 · 找林阿姨买「青菜」", ev: "buy", scene: "market", item: "青菜", n: 1, rw: "称号·买到青菜" },
-      { id: "m1-bao", hsk: 1, giver: "bao", zh: "去包子摊问价钱", vi: "Đến quầy bánh bao hỏi giá", tip: "菜市场 · 找周奶奶问「多少钱」", ev: "price", n: 1, rw: "称号·会问价" },
-      { id: "m1-station", hsk: 1, giver: "tix", zh: "去火车站看看", vi: "Đi đến ga tàu một lần", tip: "走出市场，走进火车站", ev: "visit", scene: "station", n: 1, rw: "称号·出门了" },
-      { id: "m1-water", hsk: 1, giver: "kiosk", zh: "在火车站买矿泉水", vi: "Ở ga mua nước khoáng", tip: "火车站 · 小卖部买「矿泉水」", ev: "buy", scene: "station", item: "矿泉水", n: 1, rw: "称号·路上有水" },
-      { id: "m1-srs", hsk: 1, giver: "dou", zh: "复习一个刚学的词", vi: "Ôn đúng 1 từ vừa học", tip: "和NPC聊天后点「复习单词」", ev: "srs_ok", n: 1, rw: "称号·记得住" },
+      // HSK1
+      { id: "m1-hi", hsk: 1, giver: "mei", zh: "跟旁边的人说一句「你好」", vi: "Nói một câu「你好」với ai đó gần bạn", tip: "Lại gần một người ở chợ, rồi bắt chuyện", ev: "chat", n: 1, rw: "会打招呼了" },
+      { id: "m1-veg", hsk: 1, giver: "veg", zh: "去菜摊买一点青菜", vi: "Ra quầy rau, mua một chút cải xanh", tip: "Ở chợ tìm quầy rau, nói muốn mua「青菜」", ev: "buy", scene: "market", item: "青菜", n: 1, rw: "买到青菜了" },
+      { id: "m1-bao", hsk: 1, giver: "bao", zh: "去包子摊问问多少钱", vi: "Ghé quầy bánh bao, hỏi giá bao nhiêu", tip: "Nói「多少钱？」ở quầy bánh bao nóng", ev: "price", n: 1, rw: "会问价了" },
+      { id: "m1-station", hsk: 1, giver: "tix", zh: "去火车站走一走", vi: "Đi sang ga tàu xem một vòng", tip: "Ra cửa chợ, vào ga tàu là xong", ev: "visit", scene: "station", n: 1, rw: "到火车站了" },
+      { id: "m1-water", hsk: 1, giver: "kiosk", zh: "在火车站买一瓶水", vi: "Ở ga mua một chai nước", tip: "Vào tạp hóa ga, mua「矿泉水」", ev: "buy", scene: "station", item: "矿泉水", n: 1, rw: "路上有水了" },
+      { id: "m1-srs", hsk: 1, giver: "dou", zh: "复习一个刚学过的词", vi: "Ôn lại một từ vừa học", tip: "Sau khi nói chuyện, bấm「复习单词」", ev: "srs_ok", n: 1, rw: "记得住了" },
 
-      // HSK2 — 2 buoc / nhieu mon
-      { id: "m2-meat", hsk: 2, giver: "meat", zh: "去肉摊买猪肉", vi: "Đến quầy thịt mua thịt lợn", tip: "菜市场 · 找王老板买「猪肉」", ev: "buy", scene: "market", item: "猪肉", n: 1, rw: "称号·买到猪肉" },
-      { id: "m2-buy2", hsk: 2, giver: "veg", zh: "在菜市场买两样菜", vi: "Ở chợ mua 2 món", tip: "菜市场买任意两样东西", ev: "buy", scene: "market", n: 2, rw: "称号·买菜手" },
-      { id: "m2-price", hsk: 2, giver: "fruit", zh: "问两个价钱", vi: "Hỏi giá 2 lần", tip: "找摊主问「多少钱」两次", ev: "price", n: 2, rw: "称号·会砍价" },
-      { id: "m2-school", hsk: 2, giver: "teacher", zh: "去学校找李老师", vi: "Đến trường tìm cô Lý", tip: "去学校 · 找李老师打个招呼", ev: "visit", scene: "school", n: 1, rw: "称号·学生" },
-      { id: "m2-noodle", hsk: 2, giver: "noodle", zh: "在火车站买牛肉面", vi: "Ở ga mua mì bò", tip: "火车站 · 面摊买「牛肉面」", ev: "buy", scene: "station", item: "牛肉面", n: 1, rw: "称号·吃上面" },
-      { id: "m2-chat", hsk: 2, giver: "mei", zh: "聊三句话", vi: "Nói chuyện 3 câu", tip: "随便找人说三句中文", ev: "chat", n: 3, rw: "称号·健谈" },
-      { id: "m2-srs", hsk: 2, giver: "dou", zh: "答对两个复习词", vi: "Ôn đúng 2 từ", tip: "点「复习单词」练两次", ev: "srs_ok", n: 2, rw: "称号·记忆新星" },
+      // HSK2
+      { id: "m2-meat", hsk: 2, giver: "meat", zh: "去肉摊买一点猪肉", vi: "Ra quầy thịt, mua một chút thịt lợn", tip: "Ở chợ tìm quầy thịt, mua「猪肉」", ev: "buy", scene: "market", item: "猪肉", n: 1, rw: "买到猪肉了" },
+      { id: "m2-buy2", hsk: 2, giver: "veg", zh: "在菜市场买两样东西", vi: "Ở chợ mua hai món bạn thích", tip: "Mua bất kỳ 2 món ở chợ là được", ev: "buy", scene: "market", n: 2, rw: "买菜手" },
+      { id: "m2-price", hsk: 2, giver: "fruit", zh: "再问两次「多少钱」", vi: "Hỏi giá thêm hai lần nữa", tip: "Ghé quầy nào cũng được, hỏi「多少钱」", ev: "price", n: 2, rw: "问价更熟了" },
+      { id: "m2-school", hsk: 2, giver: "teacher", zh: "去学校打个招呼", vi: "Sang trường học chào một tiếng", tip: "Đi đến trường (có thể chào cô giáo)", ev: "visit", scene: "school", n: 1, rw: "到学校了" },
+      { id: "m2-noodle", hsk: 2, giver: "noodle", zh: "在火车站买一碗牛肉面", vi: "Ở ga ăn/mua một tô mì bò", tip: "Quầy mì ở ga — mua「牛肉面」", ev: "buy", scene: "station", item: "牛肉面", n: 1, rw: "吃上面了" },
+      { id: "m2-chat", hsk: 2, giver: "mei", zh: "用中文聊三句", vi: "Nói tiếng Trung khoảng ba câu", tip: "Cứ nói chuyện tự nhiên, đủ 3 câu là được", ev: "chat", n: 3, rw: "越说越顺" },
+      { id: "m2-srs", hsk: 2, giver: "dou", zh: "复习对两个词", vi: "Ôn đúng hai từ", tip: "Bấm「复习单词」, trả lời đúng 2 lần", ev: "srs_ok", n: 2, rw: "记忆变好了" },
 
-      // HSK3 — di nhieu cho / nhieu nguoi
-      { id: "m3-fruit", hsk: 3, giver: "fruit", zh: "去水果摊买苹果", vi: "Đến quầy trái cây mua táo", tip: "菜市场 · 找陈叔叔买「苹果」", ev: "buy", scene: "market", item: "苹果", n: 1, rw: "称号·买到苹果" },
-      { id: "m3-buy3", hsk: 3, giver: "snack", zh: "买三样东西", vi: "Mua 3 món bất kỳ", tip: "任意摊位买满三样", ev: "buy", n: 3, rw: "称号·采购员" },
-      { id: "m3-ticket", hsk: 3, giver: "tix", zh: "去售票处问火车票", vi: "Đến quầy vé hỏi vé tàu", tip: "火车站 · 找小李问票价", ev: "price", n: 1, rw: "称号·会问票" },
-      { id: "m3-npc", hsk: 3, giver: "chen", zh: "和三个不同的人聊天", vi: "Nói với 3 người khác nhau", tip: "换三个人各聊一句", ev: "chat_npc", n: 3, rw: "称号·社交" },
-      { id: "m3-class", hsk: 3, giver: "hwang", zh: "去汉语教室看看", vi: "Ghé lớp tiếng Hán", tip: "学校里进汉语教室", ev: "visit", scene: "class", n: 1, rw: "称号·进教室" },
-      { id: "m3-srs", hsk: 3, giver: "hong", zh: "答对三个复习词", vi: "Ôn đúng 3 từ", tip: "复习模式答对三题", ev: "srs_ok", n: 3, rw: "称号·记得牢" },
-      { id: "m3-chat", hsk: 3, giver: "zhou", zh: "自由聊五句", vi: "Chat tự do 5 câu", tip: "多说几句中文", ev: "chat", n: 5, rw: "称号·聊天达人" },
+      // HSK3
+      { id: "m3-fruit", hsk: 3, giver: "fruit", zh: "去水果摊买几个苹果", vi: "Ra quầy trái cây mua vài quả táo", tip: "Ở chợ mua「苹果」", ev: "buy", scene: "market", item: "苹果", n: 1, rw: "买到苹果了" },
+      { id: "m3-buy3", hsk: 3, giver: "snack", zh: "买三样你想要的东西", vi: "Mua ba món bạn muốn", tip: "Mua đủ 3 món ở bất kỳ đâu", ev: "buy", n: 3, rw: "采购完成" },
+      { id: "m3-ticket", hsk: 3, giver: "tix", zh: "去售票处问问票价", vi: "Ra quầy vé hỏi giá vé tàu", tip: "Ở ga, hỏi「火车票多少钱」", ev: "price", n: 1, rw: "会问票了" },
+      { id: "m3-npc", hsk: 3, giver: "chen", zh: "跟三个不同的人聊一聊", vi: "Nói chuyện với ba người khác nhau", tip: "Đổi người nói chuyện, đủ 3 người", ev: "chat_npc", n: 3, rw: "更敢说话了" },
+      { id: "m3-class", hsk: 3, giver: "hwang", zh: "去汉语教室看看", vi: "Ghé phòng học tiếng Trung xem thử", tip: "Trong trường, vào lớp tiếng Hán", ev: "visit", scene: "class", n: 1, rw: "进教室了" },
+      { id: "m3-srs", hsk: 3, giver: "hong", zh: "复习对三个词", vi: "Ôn đúng ba từ", tip: "「复习单词」— trả lời đúng 3 lần", ev: "srs_ok", n: 3, rw: "记得更牢" },
+      { id: "m3-chat", hsk: 3, giver: "zhou", zh: "再用中文聊五句", vi: "Nói thêm khoảng năm câu tiếng Trung", tip: "Cứ nói tự nhiên, đủ 5 câu", ev: "chat", n: 5, rw: "聊得很开心" },
 
-      // HSK4 — hanh trinh / tu kho
-      { id: "m4-fish", hsk: 4, giver: "fish", zh: "去鱼摊买虾", vi: "Đến quầy cá mua tôm", tip: "菜市场 · 找赵叔买「虾」", ev: "buy", scene: "market", item: "虾", n: 1, rw: "称号·买到虾" },
-      { id: "m4-buy4", hsk: 4, giver: "snack", zh: "买四样东西", vi: "Mua 4 món", tip: "采购四样再回来", ev: "buy", n: 4, rw: "称号·大采购" },
-      { id: "m4-scenes", hsk: 4, giver: "jun", zh: "在两个地方各买一样", vi: "Hai nơi, mỗi nơi mua 1 món", tip: "市场和火车站各买一样", ev: "buy_scene", n: 2, rw: "称号·走得远" },
-      { id: "m4-book", hsk: 4, giver: "cboss", zh: "去书店看看", vi: "Ghé nhà sách trường", tip: "学校 · 走进书店", ev: "visit", scene: "book", n: 1, rw: "称号·爱看书" },
-      { id: "m4-hsk", hsk: 4, giver: "ming", zh: "用三个较难的词", vi: "Dùng 3 từ HSK khó hơn", tip: "聊天里用上较难的词", ev: "hsk2", n: 3, rw: "称号·HSK进阶" },
-      { id: "m4-srs", hsk: 4, giver: "dad", zh: "答对五个复习词", vi: "Ôn đúng 5 từ", tip: "复习连对五题", ev: "srs_ok", n: 5, rw: "称号·记忆强" },
-      { id: "m4-chat", hsk: 4, giver: "mei", zh: "聊八句话", vi: "Chat 8 câu", tip: "多练习口语", ev: "chat", n: 8, rw: "称号·话多" }
+      // HSK4
+      { id: "m4-fish", hsk: 4, giver: "fish", zh: "去鱼摊买一点虾", vi: "Ra quầy cá/tôm, mua một chút tôm", tip: "Ở chợ mua「虾」", ev: "buy", scene: "market", item: "虾", n: 1, rw: "买到虾了" },
+      { id: "m4-buy4", hsk: 4, giver: "snack", zh: "买四样东西带上", vi: "Mua bốn món mang theo", tip: "Mua đủ 4 món bất kỳ", ev: "buy", n: 4, rw: "大采购完成" },
+      { id: "m4-scenes", hsk: 4, giver: "jun", zh: "在两个地方各买一样", vi: "Hai chỗ khác nhau, mỗi chỗ mua một món", tip: "Ví dụ: chợ một món, ga một món", ev: "buy_scene", n: 2, rw: "两边都买到了" },
+      { id: "m4-book", hsk: 4, giver: "cboss", zh: "去学校书店逛一逛", vi: "Ghé nhà sách trong trường xem sách", tip: "Vào nhà sách của trường", ev: "visit", scene: "book", n: 1, rw: "逛过书店了" },
+      { id: "m4-hsk", hsk: 4, giver: "ming", zh: "聊天时用上三个难一点的词", vi: "Khi nói chuyện, dùng khoảng ba từ hơi khó", tip: "Cứ nói tự nhiên, dùng từ mới hơn một chút", ev: "hsk2", n: 3, rw: "用词更丰富" },
+      { id: "m4-srs", hsk: 4, giver: "dad", zh: "复习对五个词", vi: "Ôn đúng năm từ", tip: "「复习单词」— đúng 5 lần", ev: "srs_ok", n: 5, rw: "记忆很棒" },
+      { id: "m4-chat", hsk: 4, giver: "mei", zh: "用中文多聊几句（八句）", vi: "Nói tiếng Trung thêm nhiều câu (khoảng 8)", tip: "Thoải mái nói chuyện, đủ 8 câu", ev: "chat", n: 8, rw: "说得很流利" }
     ];
     const WEEKLY_POOL = [];

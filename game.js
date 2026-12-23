@@ -1235,7 +1235,7 @@ ${ok
       "其余", "其他", "别的", "另外", "此外", "并且", "要么", "以便", "以免", "免得"
     ];
     let questData = null, questDataKey = "";
-    function questKey() { return "cho-quests-v4:" + (myAccountKey() || "guest") + ":h" + hskLevel(); }
+    function questKey() { return "cho-quests-v5:" + (myAccountKey() || "guest") + ":h" + hskLevel(); }
     function questLoad() {
       const k = questKey();
       if (questData && questDataKey === k) return questData;
@@ -1247,22 +1247,56 @@ ${ok
       try { localStorage.setItem(questKey(), JSON.stringify(questData || {})); } catch (e) {}
       refreshQuests();
     }
-    // Nhiem vu trong ngay tu dong giao (khong can di nhan)
+    // Chi 1 nhiem vu dang mo; xong moi mo nhiem vu tiep theo trong chuoi ngay.
     function ensureDayMissions(forceNew) {
       if (!settings.levelSet) return;
       const data = questLoad();
+      const chain = questInstances();
       let changed = false;
-      questInstances().forEach((inst) => {
-        if (!data[inst.key]) {
-          data[inst.key] = { st: 1, p: 0, seen: {} };
-          changed = true;
-        } else if (forceNew && data[inst.key].st === 0) {
-          data[inst.key].st = 1;
+      if (forceNew) {
+        chain.forEach((inst) => {
+          if (data[inst.key] && data[inst.key].st === 1) {
+            data[inst.key] = { st: 0, p: 0, seen: {} };
+            changed = true;
+          }
+        });
+      }
+      const hasActive = chain.some((inst) => (data[inst.key] || {}).st === 1);
+      if (!hasActive) {
+        const next = chain.find((inst) => ((data[inst.key] || {}).st || 0) !== 2);
+        if (next) {
+          data[next.key] = { st: 1, p: 0, seen: {} };
           changed = true;
         }
+      }
+      // Dam bao khong co 2 nhiem vu active cung luc
+      let seenActive = false;
+      chain.forEach((inst) => {
+        const st = data[inst.key];
+        if (!st || st.st !== 1) return;
+        if (!seenActive) { seenActive = true; return; }
+        st.st = 0;
+        st.p = 0;
+        st.seen = {};
+        changed = true;
       });
       if (changed) questSave();
       else refreshQuests();
+    }
+    function advanceDayMission() {
+      if (!settings.levelSet) return;
+      const data = questLoad();
+      const chain = questInstances();
+      if (chain.some((inst) => (data[inst.key] || {}).st === 1)) return;
+      const next = chain.find((inst) => ((data[inst.key] || {}).st || 0) !== 2);
+      if (!next) {
+        toast("今天的任务都做完啦！");
+        refreshQuests();
+        return;
+      }
+      data[next.key] = { st: 1, p: 0, seen: {} };
+      questSave();
+      toast(`下一项：${next.tpl.zh}`);
     }
     // Chon ngau nhien co dinh theo ngay/tuan (seeded)
     function hashStr(s) {
@@ -1291,13 +1325,13 @@ ${ok
       }
       return arr.slice(0, Math.min(n, pool.length));
     }
-    // Nhiem vu theo HSK dang chon: 3 nhiem vu / ngay
+    // Chuoi nhiem vu trong ngay (theo HSK); chi mo tung cai mot.
     function questInstances() {
       const dk = dayKey();
       const h = hskLevel();
       const pool = DAILY_POOL.filter((t) => (t.hsk || 1) === h);
       const out = [];
-      pickSeeded(pool.length ? pool : DAILY_POOL, "d:h" + h + ":" + dk, 3).forEach((tpl) =>
+      pickSeeded(pool.length ? pool : DAILY_POOL, "d:h" + h + ":" + dk, Math.min(5, pool.length || 5)).forEach((tpl) =>
         out.push({ key: tpl.id + "@h" + h + "@" + dk, tpl, period: "day", unlockDay: 0 }));
       return out;
     }
@@ -1326,11 +1360,12 @@ ${ok
       opt = opt || {};
       const data = questLoad();
       let changed = false;
+      let justDone = false;
       questInstances().forEach((inst) => {
         const tpl = inst.tpl;
         if (tpl.ev !== ev) return;
         const st = data[inst.key];
-        if (!st || st.st !== 1) return; // chi tinh nhiem vu DA NHAN
+        if (!st || st.st !== 1) return; // chi tinh nhiem vu dang mo
         if (tpl.scene && opt.scene !== tpl.scene) return;
         if (ev === "buy" && tpl.item && opt.item !== tpl.item) return;
         if (ev === "hsk2" || ev === "chat_npc" || ev === "buy_scene") {
@@ -1347,32 +1382,39 @@ ${ok
         changed = true;
         if (st.p >= tpl.n) {
           st.st = 2;
-          toast(`任务完成：${tpl.zh} — ${tpl.rw}`);
+          justDone = true;
+          toast(`做完啦：${tpl.zh}${tpl.rw ? " · " + tpl.rw : ""}`);
         }
       });
-      if (changed) questSave();
-      else refreshQuests();
+      if (changed) {
+        questSave();
+        if (justDone) setTimeout(advanceDayMission, 700);
+      } else refreshQuests();
     }
     function renderQuests() {
       const el = document.getElementById("questList");
       if (!el) return;
       const data = questLoad();
-      const npcName = (id) => {
-        const n = allNpcs().find((x) => x.id === id);
-        return n ? n.name : id;
-      };
-      const row = (inst) => {
-        const st = questSt(data, inst);
-        const spot = NPC_SPOTS[inst.tpl.giver] || ["", ""];
-        const tip = inst.tpl.tip || spot[0];
-        const status = st.st === 2 ? "✅" : st.st === 1 ? `${st.p}/${inst.tpl.n}` : "待开始";
-        return `<div class="quest ${st.st === 2 ? "done" : st.st === 1 ? "act" : ""}"><div class="q-top"><b>${st.st === 2 ? "✅ " : "🎯 "}${inst.tpl.zh}</b><em>${status}</em></div><span>${inst.tpl.vi}</span><span>📍 ${tip} · 找${npcName(inst.tpl.giver)}</span></div>`;
-      };
       const day = questInstances().filter(questUnlocked);
-      const cnt = day.filter((i) => questSt(data, i).st === 2).length;
-      el.innerHTML =
-        `<div class="quest-sec">HSK${hskLevel()} · 今日任务 · ${cnt}/${day.length || 0}</div>` +
-        (day.length ? day.map(row).join("") : `<div class="quest">暂无任务</div>`);
+      const doneN = day.filter((i) => questSt(data, i).st === 2).length;
+      const act = day.find((i) => questSt(data, i).st === 1);
+      const row = (inst, kind) => {
+        const st = questSt(data, inst);
+        const tip = inst.tpl.tip || "";
+        if (kind === "act") {
+          return `<div class="quest act"><div class="q-top"><b>🎯 ${inst.tpl.zh}</b><em>${st.p}/${inst.tpl.n}</em></div><span>${inst.tpl.vi}</span>${tip ? `<span>💡 ${tip}</span>` : ""}</div>`;
+        }
+        return `<div class="quest done"><div class="q-top"><b>✅ ${inst.tpl.zh}</b><em>xong</em></div><span>${inst.tpl.vi}</span></div>`;
+      };
+      let html = `<div class="quest-sec">HSK${hskLevel()} · việc hôm nay · ${doneN}/${day.length || 0}</div>`;
+      if (act) html += row(act, "act");
+      else if (doneN >= day.length && day.length) html += `<div class="quest">Hôm nay làm hết rồi — giỏi lắm!</div>`;
+      else html += `<div class="quest">Chưa có việc nào</div>`;
+      const doneList = day.filter((i) => questSt(data, i).st === 2);
+      if (doneList.length) {
+        html += `<div class="quest-sec">Đã xong</div>` + doneList.map((i) => row(i, "done")).join("");
+      }
+      el.innerHTML = html;
       renderMissionHud();
     }
     function renderMissionHud() {
@@ -1380,19 +1422,19 @@ ${ok
       if (!hud) return;
       if (!account || !settings.levelSet) { hud.hidden = true; return; }
       const data = questLoad();
-      const act = questInstances().filter((i) => questUnlocked(i) && questSt(data, i).st === 1);
-      if (!act.length) {
-        const done = questInstances().filter((i) => questSt(data, i).st === 2);
-        if (done.length) {
-          hud.innerHTML = `<b>今日任务完成！</b><small>Có thể mở 任务 xem lại · hoặc đổi HSK trong 设置</small>`;
+      const day = questInstances();
+      const act = day.find((i) => questSt(data, i).st === 1);
+      if (!act) {
+        const doneN = day.filter((i) => questSt(data, i).st === 2).length;
+        if (doneN >= day.length && day.length) {
+          hud.innerHTML = `<b>Hôm nay xong hết rồi!</b><small>Mai lại có việc mới · hoặc đổi HSK trong 设置</small>`;
           hud.hidden = false;
         } else hud.hidden = true;
         return;
       }
-      const cur = act[0];
-      const st = questSt(data, cur);
-      const tip = cur.tpl.tip || (NPC_SPOTS[cur.tpl.giver] || ["", ""])[0];
-      hud.innerHTML = `<b>任务 ${st.p}/${cur.tpl.n} · ${cur.tpl.zh}</b><small>${cur.tpl.vi} · ${tip}</small>`;
+      const st = questSt(data, act);
+      const tip = act.tpl.tip || "";
+      hud.innerHTML = `<b>${act.tpl.zh}</b><small>${act.tpl.vi}${tip ? " · " + tip : ""} · ${st.p}/${act.tpl.n}</small>`;
       hud.hidden = false;
     }
     function refreshQuests() { renderQuests(); }
